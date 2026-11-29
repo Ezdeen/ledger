@@ -190,7 +190,7 @@ export function IntegrationsSection() {
             <InfoRow label="عدد القراءات" value={<span className="font-bold tabular-nums">{openMeteo.totalObservations}</span>} />
             <InfoRow label="الحالة" value={
               <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700">
-                <CheckCircle2 className="h-2.5 w-2.5 ml-1" /> متاح
+                <CheckCircle2 className="h-2.5 w-2.5 me-1" /> متاح
               </Badge>
             } />
           </div>
@@ -381,7 +381,7 @@ function IntegrationCard({
             </div>
           </div>
           <Badge variant="outline" className={`text-[10px] shrink-0 ${config.className}`}>
-            <StatusIcon className="h-2.5 w-2.5 ml-1" />
+            <StatusIcon className="h-2.5 w-2.5 me-1" />
             {config.label}
           </Badge>
         </div>

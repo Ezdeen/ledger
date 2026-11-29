@@ -6,7 +6,8 @@
 //  - كل مؤشر بأساسه: مقيس / محسوب بمنهجية / مُسجَّل / تقديري.
 //  - وحدات موحّدة (الكربون بالطن) ونتائج قابلة لإعادة التوليد: لا يدخل تاريخ اليوم في حساب فترة منتهية.
 
-import { BASIS_LABEL_AR, type Basis, type ProjectKind } from './report-bank-summary'
+import { basisLabel, type Basis, type ProjectKind } from './report-bank-summary'
+import { pick, type Locale } from './i18n'
 
 export interface KpiItem {
   key: string
@@ -114,7 +115,12 @@ export interface KpiCatalogInput {
 
 const ok = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n)
 
-export function buildKpiCatalog(i: KpiCatalogInput): KpiGroup[] {
+export function buildKpiCatalog(i: KpiCatalogInput, lang: Locale = 'ar'): KpiGroup[] {
+  const t = (ar: string, en: string) => pick(lang, ar, en)
+  const tCo2 = t('طن CO₂e', 'tCO₂e')
+  const m3 = t('م³', 'm³')
+  const unitTree = t('شجرة', 'trees')
+  const unitReading = t('قراءة', 'readings')
   const groups: KpiGroup[] = []
   const push = (g: KpiGroup) => {
     const items = g.items.filter((it) => ok(it.value))
@@ -126,20 +132,20 @@ export function buildKpiCatalog(i: KpiCatalogInput): KpiGroup[] {
     const cap = e.capacityKwp && e.capacityKwp > 0 ? e.capacityKwp : null
     push({
       key: 'energy',
-      title: 'إنتاج الطاقة',
+      title: t('إنتاج الطاقة', 'Energy production'),
       items: [
-        { key: 'capacity', label: 'القدرة المركّبة', value: cap as number, unit: 'kWp', basis: 'recorded' },
-        { key: 'energy', label: 'الطاقة المُنتَجة', value: e.totalEnergyKwh, unit: 'kWh', basis: 'measured', note: 'مجموع قراءات العدّاد المعتمدة' },
+        { key: 'capacity', label: t('القدرة المركّبة', 'Installed capacity'), value: cap as number, unit: 'kWp', basis: 'recorded' },
+        { key: 'energy', label: t('الطاقة المُنتَجة', 'Energy generated'), value: e.totalEnergyKwh, unit: 'kWh', basis: 'measured', note: t('مجموع قراءات العدّاد المعتمدة', 'Sum of approved meter readings') },
         ...(cap
           ? [
-              { key: 'yield', label: 'العائد النوعي', value: e.totalEnergyKwh / cap, unit: 'kWh/kWp', basis: 'measured' as Basis, note: 'الطاقة ÷ القدرة المركّبة' },
+              { key: 'yield', label: t('العائد النوعي', 'Specific yield'), value: e.totalEnergyKwh / cap, unit: 'kWh/kWp', basis: 'measured' as Basis, note: t('الطاقة ÷ القدرة المركّبة', 'Energy ÷ installed capacity') },
               {
                 key: 'cf',
-                label: 'عامل السعة',
+                label: t('عامل السعة', 'Capacity factor'),
                 value: (e.totalEnergyKwh / (cap * i.periodDays * 24)) * 100,
                 unit: '%',
                 basis: 'measured' as Basis,
-                note: 'الطاقة ÷ (القدرة × ساعات الفترة)',
+                note: t('الطاقة ÷ (القدرة × ساعات الفترة)', 'Energy ÷ (capacity × period hours)'),
               },
             ]
           : []),
@@ -147,29 +153,29 @@ export function buildKpiCatalog(i: KpiCatalogInput): KpiGroup[] {
     })
     push({
       key: 'carbon',
-      title: 'الأثر الكربوني',
+      title: t('الأثر الكربوني', 'Carbon impact'),
       items: [
-        { key: 'avoided', label: 'الانبعاثات المتجنَّبة', value: e.avoidedCo2Tons, unit: 'طن CO₂e', basis: 'calculated', note: `الطاقة × معامل الشبكة — ${e.methodLabel} (Guardian)` },
+        { key: 'avoided', label: t('الانبعاثات المتجنَّبة', 'Avoided emissions'), value: e.avoidedCo2Tons, unit: tCo2, basis: 'calculated', note: t(`الطاقة × معامل الشبكة — ${e.methodLabel} (Guardian)`, `Energy × grid factor — ${e.methodLabel} (Guardian)`) },
         ...(e.gridFactor
-          ? [{ key: 'ef', label: 'معامل الشبكة المستخدم', value: e.gridFactor.kgCo2PerKwh, unit: 'kgCO₂/kWh', basis: 'recorded' as Basis, decimals: 4, note: `${e.gridFactor.basis} — ${e.gridFactor.source} (${e.gridFactor.version})` }]
+          ? [{ key: 'ef', label: t('معامل الشبكة المستخدم', 'Grid factor used'), value: e.gridFactor.kgCo2PerKwh, unit: 'kgCO₂/kWh', basis: 'recorded' as Basis, decimals: 4, note: `${e.gridFactor.basis} — ${e.gridFactor.source} (${e.gridFactor.version})` }]
           : []),
-        { key: 'trees', label: 'أشجار مكافئة', value: e.treeEquivalent, unit: 'شجرة/سنة', basis: 'calculated', decimals: 0, note: 'مكافئ توضيحي بعامل تحويل مرجعي' },
-        { key: 'km', label: 'كم سيارة متجنَّب', value: e.carKm, unit: 'km', basis: 'calculated', decimals: 0, note: 'مكافئ توضيحي بعامل تحويل مرجعي' },
+        { key: 'trees', label: t('أشجار مكافئة', 'Tree equivalent'), value: e.treeEquivalent, unit: t('شجرة/سنة', 'trees/year'), basis: 'calculated', decimals: 0, note: t('مكافئ توضيحي بعامل تحويل مرجعي', 'Illustrative equivalent using a reference conversion factor') },
+        { key: 'km', label: t('كم سيارة متجنَّب', 'Car km avoided'), value: e.carKm, unit: 'km', basis: 'calculated', decimals: 0, note: t('مكافئ توضيحي بعامل تحويل مرجعي', 'Illustrative equivalent using a reference conversion factor') },
       ],
     })
     push({
       key: 'economy',
-      title: 'الجدوى المالية',
+      title: t('الجدوى المالية', 'Financial viability'),
       items: [
         {
           key: 'savings',
-          label: 'الوفر المالي',
+          label: t('الوفر المالي', 'Financial savings'),
           value: e.savings,
           unit: i.currency,
           basis: 'estimate',
-          note: `يفترض ${e.selfConsumptionSharePct}% استهلاكًا ذاتيًا والباقي تصديرًا`,
+          note: t(`يفترض ${e.selfConsumptionSharePct}% استهلاكًا ذاتيًا والباقي تصديرًا`, `Assumes ${e.selfConsumptionSharePct}% self-consumption and the rest exported`),
         },
-        ...(e.projectValue ? [{ key: 'value', label: 'قيمة المشروع', value: e.projectValue, unit: i.currency, basis: 'recorded' as Basis, decimals: 0 }] : []),
+        ...(e.projectValue ? [{ key: 'value', label: t('قيمة المشروع', 'Project value'), value: e.projectValue, unit: i.currency, basis: 'recorded' as Basis, decimals: 0 }] : []),
       ],
     })
   }
@@ -180,35 +186,35 @@ export function buildKpiCatalog(i: KpiCatalogInput): KpiGroup[] {
     const est = a.estimate
     push({
       key: 'vegetation',
-      title: 'الغطاء النباتي',
+      title: t('الغطاء النباتي', 'Vegetation cover'),
       items: [
-        { key: 'trees', label: 'أشجار مزروعة', value: a.treesPlanted, unit: 'شجرة', basis: 'recorded', decimals: 0, note: a.treeSpecies ? `النوع: ${a.treeSpecies}` : undefined },
-        { key: 'area', label: 'مساحة مزروعة', value: ha as number, unit: 'هكتار', basis: 'recorded' },
-        ...(ha ? [{ key: 'density', label: 'كثافة الزراعة', value: a.treesPlanted / ha, unit: 'شجرة/هكتار', basis: 'calculated' as Basis, decimals: 0 }] : []),
+        { key: 'trees', label: t('أشجار مزروعة', 'Trees planted'), value: a.treesPlanted, unit: unitTree, basis: 'recorded', decimals: 0, note: a.treeSpecies ? t(`النوع: ${a.treeSpecies}`, `Species: ${a.treeSpecies}`) : undefined },
+        { key: 'area', label: t('مساحة مزروعة', 'Area planted'), value: ha as number, unit: t('هكتار', 'ha'), basis: 'recorded' },
+        ...(ha ? [{ key: 'density', label: t('كثافة الزراعة', 'Planting density'), value: a.treesPlanted / ha, unit: t('شجرة/هكتار', 'trees/ha'), basis: 'calculated' as Basis, decimals: 0 }] : []),
         {
           key: 'survival',
-          label: 'نسبة البقاء المعتمدة',
+          label: t('نسبة البقاء المعتمدة', 'Survival rate used'),
           value: est.survivalUsed * 100,
           unit: '%',
           basis: est.survivalIsDefault ? 'estimate' : 'recorded',
           decimals: 1,
-          note: est.survivalIsDefault ? 'افتراضية (85%) لعدم تسجيل نسبة للمشروع' : 'مستهدفة ومُسجَّلة، وليست مقيسة حقليًا',
+          note: est.survivalIsDefault ? t('افتراضية (85%) لعدم تسجيل نسبة للمشروع', 'Default (85%) because none is recorded for the project') : t('مستهدفة ومُسجَّلة، وليست مقيسة حقليًا', 'Targeted and recorded; not measured in the field'),
         },
-        { key: 'alive', label: 'أشجار حيّة (تقديري)', value: est.alive, unit: 'شجرة', basis: 'estimate', decimals: 0 },
+        { key: 'alive', label: t('أشجار حيّة (تقديري)', 'Living trees (estimated)'), value: est.alive, unit: unitTree, basis: 'estimate', decimals: 0 },
       ],
     })
     const hasPlanting = !!a.plantingDate
     push({
       key: 'sequestration',
-      title: 'إزالة الكربون (تقديرية)',
+      title: t('إزالة الكربون (تقديرية)', 'Carbon removal (estimated)'),
       note: hasPlanting
-        ? `تقدير بمعدل ${a.kgCo2PerTreePerYear} كغ CO₂/شجرة/سنة، وليس قياسًا للكتلة الحيوية؛ لا يطابق AR-ACM0003.`
-        : 'تاريخ الزراعة غير مسجّل، فلا يمكن تقدير الإزالة.',
+        ? t(`تقدير بمعدل ${a.kgCo2PerTreePerYear} كغ CO₂/شجرة/سنة، وليس قياسًا للكتلة الحيوية؛ لا يطابق AR-ACM0003.`, `Estimated at ${a.kgCo2PerTreePerYear} kg CO₂/tree/year; not a biomass measurement and does not conform to AR-ACM0003.`)
+        : t('تاريخ الزراعة غير مسجّل، فلا يمكن تقدير الإزالة.', 'Planting date is not recorded, so removal cannot be estimated.'),
       items: hasPlanting
         ? [
-            { key: 'cum', label: 'إجمالي حتى نهاية الفترة', value: est.cumulativeKg / 1000, unit: 'طن CO₂e', basis: 'estimate' },
-            { key: 'period', label: 'خلال الفترة', value: est.periodKg / 1000, unit: 'طن CO₂e', basis: 'estimate' },
-            { key: 'annual', label: 'المعدل السنوي', value: est.annualKg / 1000, unit: 'طن CO₂e/سنة', basis: 'estimate' },
+            { key: 'cum', label: t('إجمالي حتى نهاية الفترة', 'Cumulative to end of period'), value: est.cumulativeKg / 1000, unit: tCo2, basis: 'estimate' },
+            { key: 'period', label: t('خلال الفترة', 'During the period'), value: est.periodKg / 1000, unit: tCo2, basis: 'estimate' },
+            { key: 'annual', label: t('المعدل السنوي', 'Annual rate'), value: est.annualKg / 1000, unit: t('طن CO₂e/سنة', 'tCO₂e/year'), basis: 'estimate' },
           ]
         : [],
     })
@@ -219,48 +225,48 @@ export function buildKpiCatalog(i: KpiCatalogInput): KpiGroup[] {
     const area = w.irrigatedAreaM2 && w.irrigatedAreaM2 > 0 ? w.irrigatedAreaM2 : null
     push({
       key: 'water',
-      title: 'استهلاك المياه',
+      title: t('استهلاك المياه', 'Water consumption'),
       items: [
-        { key: 'used', label: 'مياه الري المستخدمة', value: w.waterUsedM3, unit: 'م³', basis: 'measured', note: 'من عدّاد المياه الذكي' },
-        { key: 'baseline', label: 'استهلاك خط الأساس', value: w.baselineM3 as number, unit: 'م³', basis: 'estimate', note: 'من ميزانية الري/المعدل المسجّل للمشروع' },
-        { key: 'saved', label: 'مياه موفَّرة', value: w.waterSavedM3, unit: 'م³', basis: 'calculated', note: 'خط الأساس − المقيس' },
-        { key: 'pct', label: 'نسبة التوفير', value: w.waterSavedPct, unit: '%', basis: 'calculated', decimals: 1 },
-        ...(area ? [{ key: 'intensity', label: 'كثافة الري', value: (w.waterUsedM3 * 1000) / (area * i.periodDays), unit: 'لتر/م²/يوم', basis: 'calculated' as Basis }] : []),
+        { key: 'used', label: t('مياه الري المستخدمة', 'Irrigation water used'), value: w.waterUsedM3, unit: m3, basis: 'measured', note: t('من عدّاد المياه الذكي', 'From the smart water meter') },
+        { key: 'baseline', label: t('استهلاك خط الأساس', 'Baseline consumption'), value: w.baselineM3 as number, unit: m3, basis: 'estimate', note: t('من ميزانية الري/المعدل المسجّل للمشروع', 'From the irrigation budget / recorded project rate') },
+        { key: 'saved', label: t('مياه موفَّرة', 'Water saved'), value: w.waterSavedM3, unit: m3, basis: 'calculated', note: t('خط الأساس − المقيس', 'Baseline − measured') },
+        { key: 'pct', label: t('نسبة التوفير', 'Savings rate'), value: w.waterSavedPct, unit: '%', basis: 'calculated', decimals: 1 },
+        ...(area ? [{ key: 'intensity', label: t('كثافة الري', 'Irrigation intensity'), value: (w.waterUsedM3 * 1000) / (area * i.periodDays), unit: t('لتر/م²/يوم', 'L/m²/day'), basis: 'calculated' as Basis }] : []),
       ],
     })
     push({
       key: 'soil',
-      title: 'رطوبة التربة',
-      items: [{ key: 'moisture', label: 'متوسط رطوبة التربة', value: w.avgSoilMoisturePct as number, unit: '%', basis: 'measured', decimals: 1, note: 'قراءات معتمدة فقط' }],
+      title: t('رطوبة التربة', 'Soil moisture'),
+      items: [{ key: 'moisture', label: t('متوسط رطوبة التربة', 'Average soil moisture'), value: w.avgSoilMoisturePct as number, unit: '%', basis: 'measured', decimals: 1, note: t('قراءات معتمدة فقط', 'Approved readings only') }],
     })
     push({
       key: 'irrigationEconomy',
-      title: 'أثر التوفير',
-      note: 'يُحسب فقط من معاملات مسجّلة للمشروع (تعرفة المياه، طاقة الضخ لكل م³).',
+      title: t('أثر التوفير', 'Savings impact'),
+      note: t('يُحسب فقط من معاملات مسجّلة للمشروع (تعرفة المياه، طاقة الضخ لكل م³).', 'Calculated only from parameters recorded for the project (water tariff, pumping energy per m³).'),
       items: [
-        ...(w.waterTariffPerM3 ? [{ key: 'cost', label: 'قيمة المياه الموفَّرة', value: w.waterSavedM3 * w.waterTariffPerM3, unit: i.currency, basis: 'calculated' as Basis }] : []),
-        ...(w.pumpEnergyKwhPerM3 ? [{ key: 'pump', label: 'طاقة ضخ موفَّرة', value: w.waterSavedM3 * w.pumpEnergyKwhPerM3, unit: 'kWh', basis: 'calculated' as Basis }] : []),
+        ...(w.waterTariffPerM3 ? [{ key: 'cost', label: t('قيمة المياه الموفَّرة', 'Value of water saved'), value: w.waterSavedM3 * w.waterTariffPerM3, unit: i.currency, basis: 'calculated' as Basis }] : []),
+        ...(w.pumpEnergyKwhPerM3 ? [{ key: 'pump', label: t('طاقة ضخ موفَّرة', 'Pumping energy saved'), value: w.waterSavedM3 * w.pumpEnergyKwhPerM3, unit: 'kWh', basis: 'calculated' as Basis }] : []),
       ],
     })
   }
 
   push({
     key: 'quality',
-    title: 'جودة البيانات',
+    title: t('جودة البيانات', 'Data quality'),
     items: [
-      { key: 'valid', label: 'قراءات صالحة', value: i.quality.validPct, unit: '%', basis: 'measured', decimals: 1 },
-      { key: 'coverage', label: 'تغطية أيام الفترة', value: i.quality.coveragePct, unit: '%', basis: 'measured', decimals: 1 },
-      { key: 'suspect', label: 'قراءات مشبوهة', value: i.quality.suspect, unit: 'قراءة', basis: 'measured', decimals: 0, note: 'مستبعدة من الحسابات' },
-      { key: 'rejected', label: 'قراءات مرفوضة', value: i.quality.rejected, unit: 'قراءة', basis: 'measured', decimals: 0, note: 'مستبعدة من الحسابات' },
-      { key: 'hash', label: 'عدم تطابق البصمات', value: i.quality.hashMismatches, unit: 'قراءة', basis: 'measured', decimals: 0 },
+      { key: 'valid', label: t('قراءات صالحة', 'Valid readings'), value: i.quality.validPct, unit: '%', basis: 'measured', decimals: 1 },
+      { key: 'coverage', label: t('تغطية أيام الفترة', 'Period day coverage'), value: i.quality.coveragePct, unit: '%', basis: 'measured', decimals: 1 },
+      { key: 'suspect', label: t('قراءات مشبوهة', 'Suspect readings'), value: i.quality.suspect, unit: unitReading, basis: 'measured', decimals: 0, note: t('مستبعدة من الحسابات', 'Excluded from calculations') },
+      { key: 'rejected', label: t('قراءات مرفوضة', 'Rejected readings'), value: i.quality.rejected, unit: unitReading, basis: 'measured', decimals: 0, note: t('مستبعدة من الحسابات', 'Excluded from calculations') },
+      { key: 'hash', label: t('عدم تطابق البصمات', 'Hash mismatches'), value: i.quality.hashMismatches, unit: unitReading, basis: 'measured', decimals: 0 },
     ],
   })
   push({
     key: 'attestation',
-    title: 'التوثيق والتتبع',
+    title: t('التوثيق والتتبع', 'Attestation & traceability'),
     items: [
-      { key: 'onchain', label: 'موثّقة على Hedera', value: i.attestation.onChainVerifiedPct, unit: '%', basis: 'measured', decimals: 1 },
-      { key: 'batches', label: 'دفعات توثيق مؤكدة', value: i.attestation.confirmedBatches, unit: 'دفعة', basis: 'measured', decimals: 0 },
+      { key: 'onchain', label: t('موثّقة على Hedera', 'Attested on Hedera'), value: i.attestation.onChainVerifiedPct, unit: '%', basis: 'measured', decimals: 1 },
+      { key: 'batches', label: t('دفعات توثيق مؤكدة', 'Confirmed attestation batches'), value: i.attestation.confirmedBatches, unit: t('دفعة', 'batches'), basis: 'measured', decimals: 0 },
     ],
   })
   return groups
@@ -273,7 +279,7 @@ const esc = (s: unknown) =>
 export const fmtKpi = (it: KpiItem) =>
   it.value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: it.decimals ?? 2 })
 
-export function renderKpiCatalogHtml(groups: KpiGroup[]): string {
+export function renderKpiCatalogHtml(groups: KpiGroup[], lang: Locale = 'ar'): string {
   const body = groups
     .map(
       (g) => `
@@ -283,7 +289,7 @@ export function renderKpiCatalogHtml(groups: KpiGroup[]): string {
     <div class="kc-grid">
       ${g.items
         .map(
-          (it) => `<div class="kc-card"><div class="kc-l">${esc(it.label)}</div><div class="kc-v">${fmtKpi(it)}</div><div class="kc-u">${esc(it.unit)}</div><span class="kc-chip kc-${it.basis}">${BASIS_LABEL_AR[it.basis]}</span>${it.note ? `<div class="kc-n">${esc(it.note)}</div>` : ''}</div>`,
+          (it) => `<div class="kc-card"><div class="kc-l">${esc(it.label)}</div><div class="kc-v">${fmtKpi(it)}</div><div class="kc-u">${esc(it.unit)}</div><span class="kc-chip kc-${it.basis}">${basisLabel(it.basis, lang)}</span>${it.note ? `<div class="kc-n">${esc(it.note)}</div>` : ''}</div>`,
         )
         .join('')}
     </div>
@@ -311,11 +317,11 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-export function kpiGroupsToCsvRows(groups: KpiGroup[]): string[] {
-  const rows = ['الفئة,المؤشر,القيمة,الوحدة,الأساس']
+export function kpiGroupsToCsvRows(groups: KpiGroup[], lang: Locale = 'ar'): string[] {
+  const rows = [pick(lang, 'الفئة,المؤشر,القيمة,الوحدة,الأساس', 'Category,Indicator,Value,Unit,Basis')]
   for (const g of groups) {
     for (const it of g.items) {
-      rows.push([g.title, it.label, it.value.toFixed(it.decimals ?? 2), it.unit, BASIS_LABEL_AR[it.basis]].map(csvCell).join(','))
+      rows.push([g.title, it.label, it.value.toFixed(it.decimals ?? 2), it.unit, basisLabel(it.basis, lang)].map(csvCell).join(','))
     }
   }
   return rows

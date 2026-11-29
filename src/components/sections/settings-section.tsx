@@ -114,7 +114,7 @@ function OrganizationSettingsCard() {
       <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {loading ? (
           <div className="col-span-full flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin ml-2" />
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
             جارٍ التحميل...
           </div>
         ) : (
@@ -203,9 +203,9 @@ function OrganizationSettingsCard() {
       <CardFooter className="justify-end border-t pt-4">
         <Button onClick={handleSave} disabled={loading || saving}>
           {saving ? (
-            <><Loader2 className="h-4 w-4 animate-spin ml-2" /> جارٍ الحفظ...</>
+            <><Loader2 className="h-4 w-4 animate-spin me-2" /> جارٍ الحفظ...</>
           ) : (
-            <><Save className="h-4 w-4 ml-2" /> حفظ التغييرات</>
+            <><Save className="h-4 w-4 me-2" /> حفظ التغييرات</>
           )}
         </Button>
       </CardFooter>
@@ -244,7 +244,7 @@ export function SettingsSection() {
             ))}
           </div>
           <div className="mt-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 text-xs text-blue-800 dark:text-blue-300">
-            <Shield className="h-3 w-3 inline ml-1" />
+            <Shield className="h-3 w-3 inline me-1" />
             عزل البيانات: مدير المشروع لا يرى إلا المشاريع المسندة إليه تحديداً (managerId)؛ لا يعتمد المستخدم تقريراً أنشأه بنفسه.
           </div>
         </CardContent>

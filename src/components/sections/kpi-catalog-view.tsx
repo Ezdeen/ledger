@@ -3,8 +3,9 @@
 // عرض كتالوج المؤشرات البيئية الديناميكي (من buildKpiCatalog). البيانات نفسها في PDF والتنزيل.
 
 import { Card } from '@/components/ui/card'
-import { BASIS_LABEL_AR, type Basis } from '@/lib/report-bank-summary'
+import { basisLabel, type Basis } from '@/lib/report-bank-summary'
 import { fmtKpi, type KpiGroup } from '@/lib/report-kpi-catalog'
+import { useLocale } from '@/components/providers/locale-provider'
 
 const BASIS_STYLE: Record<Basis, string> = {
   measured: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
@@ -14,12 +15,13 @@ const BASIS_STYLE: Record<Basis, string> = {
 }
 
 export function KpiCatalogView({ groups }: { groups: KpiGroup[] }) {
+  const { t, locale } = useLocale()
   if (!groups || groups.length === 0) return null
   return (
     <Card className="p-4">
-      <p className="text-sm font-semibold mb-1">الحسابات البيئية الشاملة</p>
+      <p className="text-sm font-semibold mb-1">{t('الحسابات البيئية الشاملة', 'Comprehensive environmental calculations')}</p>
       <p className="text-[10px] text-muted-foreground mb-3">
-        مؤشرات هذا المشروع وهذه الفترة فقط، حسب نوع المشروع والبيانات المتوفرة. لكل مؤشر أساسه: مقيس، أو محسوب بمنهجية، أو مُسجَّل، أو تقديري.
+        {t('مؤشرات هذا المشروع وهذه الفترة فقط، حسب نوع المشروع والبيانات المتوفرة. لكل مؤشر أساسه: مقيس، أو محسوب بمنهجية، أو مُسجَّل، أو تقديري.', 'Indicators for this project and this period only, according to the project type and the available data. Each indicator carries its basis: measured, calculated by methodology, recorded, or estimated.')}
       </p>
       <div className="space-y-4">
         {groups.map((g) => (
@@ -32,7 +34,7 @@ export function KpiCatalogView({ groups }: { groups: KpiGroup[] }) {
                   <p className="text-[11px] text-muted-foreground">{it.label}</p>
                   <p className="font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{fmtKpi(it)}</p>
                   <p className="text-[10px] text-muted-foreground">{it.unit}</p>
-                  <span className={`inline-block mt-1 text-[9px] px-2 py-0.5 rounded-full ${BASIS_STYLE[it.basis]}`}>{BASIS_LABEL_AR[it.basis]}</span>
+                  <span className={`inline-block mt-1 text-[9px] px-2 py-0.5 rounded-full ${BASIS_STYLE[it.basis]}`}>{basisLabel(it.basis, locale)}</span>
                   {it.note && <p className="text-[9px] text-muted-foreground/80 mt-1 leading-snug">{it.note}</p>}
                 </div>
               ))}

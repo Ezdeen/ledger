@@ -243,7 +243,7 @@ export function DataCenterSection() {
                 placeholder="بحث بالرمز أو الرقم التسلسلي أو الـ Hash..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pr-9"
+                className="ps-9"
               />
             </div>
             <Select value={projectId} onValueChange={setProjectId}>
@@ -285,10 +285,10 @@ export function DataCenterSection() {
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={fetchData}>
-              <RefreshCw className="h-4 w-4 ml-1" /> تحديث
+              <RefreshCw className="h-4 w-4 me-1" /> تحديث
             </Button>
             <Button variant="outline">
-              <Download className="h-4 w-4 ml-1" /> تصدير
+              <Download className="h-4 w-4 me-1" /> تصدير
             </Button>
           </div>
         </CardContent>

@@ -7,24 +7,33 @@ import { randomUUID } from 'crypto'
 import { db } from '@/lib/db'
 import { escapeDeep, safeFileName, attachmentHeader } from '@/lib/html'
 import { requirePermission } from '@/lib/authorization'
+import { dirOf, intlLocaleOf, localeFromRequest, pick, type Locale } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string }>
 }
 
-const VERIFICATION_LABELS_AR: Record<string, string> = {
-  fully_verified: 'موثَّق بالكامل (فضاء + Hedera)',
-  satellite_only: 'مطابَق فضائيًا فقط',
-  ledger_only: 'موثَّق على Hedera فقط',
-  unverified: 'غير موثَّق بعد',
+const VERIFICATION_LABELS: Record<Locale, Record<string, string>> = {
+  ar: {
+    fully_verified: 'موثَّق بالكامل (فضاء + Hedera)',
+    satellite_only: 'مطابَق فضائيًا فقط',
+    ledger_only: 'موثَّق على Hedera فقط',
+    unverified: 'غير موثَّق بعد',
+  },
+  en: {
+    fully_verified: 'Fully verified (space + Hedera)',
+    satellite_only: 'Satellite-matched only',
+    ledger_only: 'Attested on Hedera only',
+    unverified: 'Not yet verified',
+  },
 }
 
 function fmt(n: number | null | undefined): string {
   return (n ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
-function fmtDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString('ar-SA')
+function fmtDateL(d: Date | string, lang: Locale = 'ar'): string {
+  return new Date(d).toLocaleDateString(intlLocaleOf(lang))
 }
 
 // يبني HTML بنفس اللغة البصرية المستخدمة في تقرير المشروع الواحد (reports/[id]/pdf)
@@ -36,7 +45,9 @@ function fmtDate(d: Date | string): string {
 // لذا نتعامل مع كل حقل بحذر (?? قيمة افتراضية) بدل الافتراض أن شكله مثالي دائمًا —
 // لقطة قديمة أُنشئت بنسخة سابقة من الكود، أو أُدخلت يدويًا، لا يجب أن تُسقط توليد PDF
 // بالكامل، بل تُعرض بأفضل شكل ممكن مع الإفصاح عن أي جزء ناقص.
-function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, projectCount: number): string {
+function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, projectCount: number, lang: Locale = 'ar'): string {
+  const t = (ar: string, en: string) => pick(lang, ar, en)
+  const fmtDate = (d: Date | string) => fmtDateL(d, lang)
   // أمان: عناوين التقرير وأسماء المشاريع ورموزها والتعريفات والقيود كلها نصوص حرة تُحقن في HTML
   // يُحوَّل إلى PDF داخل Chromium، فتُهرَّب هنا مرة واحدة (انظر lib/html.ts).
   const report = escapeDeep(rawReport)
@@ -48,21 +59,21 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
   const confidenceWeights = confidenceBreakdown.weights || {}
 
   const confidenceRows = [
-    { label: 'جودة البيانات (قراءات مُدقَّقة)', value: confidenceComponents.dataQualityPct ?? 0, weight: confidenceWeights.dataQuality ?? 0 },
-    { label: 'المطابقة الفضائية-الأرضية', value: confidenceComponents.satelliteVerificationPct ?? 0, weight: confidenceWeights.satelliteVerification ?? 0 },
-    { label: 'التوثيق على Hedera', value: confidenceComponents.ledgerAttestationPct ?? 0, weight: confidenceWeights.ledgerAttestation ?? 0 },
+    { label: t('جودة البيانات (قراءات مُدقَّقة)', 'Data quality (audited readings)'), value: confidenceComponents.dataQualityPct ?? 0, weight: confidenceWeights.dataQuality ?? 0 },
+    { label: t('المطابقة الفضائية-الأرضية', 'Satellite-ground matching'), value: confidenceComponents.satelliteVerificationPct ?? 0, weight: confidenceWeights.satelliteVerification ?? 0 },
+    { label: t('التوثيق على Hedera', 'Hedera attestation'), value: confidenceComponents.ledgerAttestationPct ?? 0, weight: confidenceWeights.ledgerAttestation ?? 0 },
   ]
 
   const definitionsHtml = Object.values((safeMetrics.definitions || {}) as Record<string, string>)
     .map((text) => `<p style="margin:0 0 8px 0;">${text}</p>`)
-    .join('') || '<p style="color:#94a3b8;">لا توجد تعريفات محفوظة لهذه اللقطة.</p>'
+    .join('') || `<p style="color:#94a3b8;">${t('لا توجد تعريفات محفوظة لهذه اللقطة.', 'No definitions saved for this snapshot.')}</p>`
 
   const limitationsHtml = ((safeMetrics.limitations || []) as string[])
     .map((l) => `<li>${l}</li>`)
-    .join('') || '<li style="color:#94a3b8;">لا توجد قيود مُسجَّلة لهذه اللقطة.</li>'
+    .join('') || `<li style="color:#94a3b8;">${t('لا توجد قيود مُسجَّلة لهذه اللقطة.', 'No limitations recorded for this snapshot.')}</li>`
 
   return `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dirOf(lang)}" lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <title>${report.title}</title>
@@ -107,15 +118,15 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
 </head>
 <body>
   <div class="header">
-    <h1>إفصاح محفظة التمويل الأخضر — ${org?.nameAr || org?.name || 'منظمة غير معروفة'}</h1>
+    <h1>${t('إفصاح محفظة التمويل الأخضر —', 'Green Finance Portfolio Disclosure —')} ${(lang === 'ar' ? org?.nameAr || org?.name : org?.name || org?.nameAr) || t('منظمة غير معروفة', 'Unknown organization')}</h1>
     <div class="subtitle">
-      ${report.title} • الفترة: ${fmtDate(report.periodStart)} إلى ${fmtDate(report.periodEnd)} • ${projectCount} مشروعًا
+      ${report.title} ${t('• الفترة:', '• Period:')} ${fmtDate(report.periodStart)} ${t('إلى', 'to')} ${fmtDate(report.periodEnd)} • ${projectCount} ${t('مشروعًا', 'project(s)')}
     </div>
-    <div class="badge-draft">الحالة: ${report.status === 'published' ? 'منشور' : 'مسودة'} — لقطة مُجمَّدة بتاريخ ${fmtDate(report.createdAt)}</div>
+    <div class="badge-draft">${t('الحالة:', 'Status:')} ${report.status === 'published' ? t('منشور', 'Published') : t('مسودة', 'Draft')} ${t('— لقطة مُجمَّدة بتاريخ', '— snapshot frozen on')} ${fmtDate(report.createdAt)}</div>
   </div>
 
   <div class="section">
-    <h2>المؤشرات الرئيسية</h2>
+    <h2>${t('المؤشرات الرئيسية', 'Key indicators')}</h2>
     <div class="kpi-grid">
       <div class="kpi-card"><div class="label">Green projects financed</div><div class="value">${fmt(metrics.greenProjectsFinanced)}</div></div>
       <div class="kpi-card"><div class="label">Solar capacity financed</div><div class="value">${fmt(metrics.solarCapacityFinancedMw)}</div><div class="unit">MW</div></div>
@@ -126,24 +137,24 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
       <div class="kpi-card"><div class="label">Satellite-verified projects</div><div class="value">${fmt(metrics.satelliteVerifiedProjectsPct)}</div><div class="unit">%</div></div>
       <div class="kpi-card info"><div class="label">Environmental data confidence</div><div class="value">${fmt(metrics.environmentalDataConfidencePct)}</div><div class="unit">%</div></div>
     </div>
-    <div class="info-row"><span class="label">إجمالي الأثر الكامل لكل المشاريع (100%، للمقارنة مع نصيب الجهة الممولة أعلاه)</span><span class="value">${fmt(metrics.totalAvoidedEmissionsTco2e)} tCO₂e</span></div>
+    <div class="info-row"><span class="label">${t('إجمالي الأثر الكامل لكل المشاريع (100%، للمقارنة مع نصيب الجهة الممولة أعلاه)', 'Total full impact of all projects (100%, for comparison with the funder’s share above)')}</span><span class="value">${fmt(metrics.totalAvoidedEmissionsTco2e)} tCO₂e</span></div>
   </div>
 
   <div class="section">
-    <h2>تفكيك مؤشر "ثقة البيانات البيئية"</h2>
+    <h2>${t('تفكيك مؤشر "ثقة البيانات البيئية"', 'Breakdown of the “Environmental data confidence” indicator')}</h2>
     <div class="formula">${confidenceBreakdown.formula || 'confidence = dataQuality% × 0.35 + satelliteVerified% × 0.35 + ledgerAttestation% × 0.30'}</div>
     ${confidenceRows.map((c) => `
       <div class="conf-row">
-        <div class="top"><span>${c.label} (وزن ${Math.round(c.weight * 100)}%)</span><span><strong>${fmt(c.value)}%</strong></span></div>
+        <div class="top"><span>${c.label} ${t('(وزن', '(weight')} ${Math.round(c.weight * 100)}%)</span><span><strong>${fmt(c.value)}%</strong></span></div>
         <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${Math.min(100, c.value)}%"></div></div>
       </div>
     `).join('')}
   </div>
 
   <div class="section">
-    <h2>حالة التحقق لكل مشروع</h2>
+    <h2>${t('حالة التحقق لكل مشروع', 'Verification status per project')}</h2>
     <table>
-      <thead><tr><th>المشروع</th><th>الرمز</th><th>حالة التحقق</th></tr></thead>
+      <thead><tr><th>${t('المشروع', 'Project')}</th><th>${t('الرمز', 'Code')}</th><th>${t('حالة التحقق', 'Verification status')}</th></tr></thead>
       <tbody>
         ${(report.projectsDetail || []).map((p: any) => {
           const badgeClass = p.verificationStatus === 'fully_verified' ? 'badge-full'
@@ -153,7 +164,7 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
           return `<tr>
             <td>${p.projectName}</td>
             <td>${p.projectCode}</td>
-            <td><span class="badge ${badgeClass}">${VERIFICATION_LABELS_AR[p.verificationStatus] || p.verificationStatus}</span></td>
+            <td><span class="badge ${badgeClass}">${VERIFICATION_LABELS[lang][p.verificationStatus] || p.verificationStatus}</span></td>
           </tr>`
         }).join('')}
       </tbody>
@@ -161,24 +172,23 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
   </div>
 
   <div class="section">
-    <h2>التعريفات المنهجية</h2>
+    <h2>${t('التعريفات المنهجية', 'Methodological definitions')}</h2>
     <div class="defs">${definitionsHtml}</div>
   </div>
 
   <div class="section">
-    <h2>القيود المُفصَح عنها (Limitations)</h2>
+    <h2>${t('القيود المُفصَح عنها (Limitations)', 'Disclosed limitations')}</h2>
     <ul class="limitations">${limitationsHtml}</ul>
   </div>
 
   ${report.methodologyNote ? `
   <div class="section">
-    <h2>ملاحظة منهجية</h2>
+    <h2>${t('ملاحظة منهجية', 'Methodological note')}</h2>
     <p style="font-size:11px;color:#475569;">${report.methodologyNote}</p>
   </div>` : ''}
 
   <div class="footer">
-    تم إصدار هذا الإفصاح آليًا من منصة رصد الأثر البيئي — الأرقام مُجمَّدة بتاريخ ${fmtDate(report.createdAt)} ولا تتغيّر تلقائيًا مع تحديث بيانات المشاريع لاحقًا.
-    لإعادة الحساب بأحدث البيانات، أصدر لقطة جديدة من قسم "محفظة التمويل الأخضر".
+    ${t('تم إصدار هذا الإفصاح آليًا من منصة رصد الأثر البيئي — الأرقام مُجمَّدة بتاريخ', 'This disclosure was generated automatically by the environmental impact monitoring platform — the figures are frozen as of')} ${fmtDate(report.createdAt)} ${t('ولا تتغيّر تلقائيًا مع تحديث بيانات المشاريع لاحقًا. لإعادة الحساب بأحدث البيانات، أصدر لقطة جديدة من قسم "محفظة التمويل الأخضر".', 'and do not change automatically when project data is updated later. To recalculate with the latest data, issue a new snapshot from the “Green finance portfolio” section.')}
   </div>
 </body>
 </html>`
@@ -190,6 +200,8 @@ function generatePortfolioHTML(rawReport: any, rawMetrics: any, rawOrg: any, pro
 export async function GET(request: NextRequest, { params }: Params) {
   let htmlPath: string | undefined
   let pdfPath: string | undefined
+  const lang = localeFromRequest(request)
+  const t = (ar: string, en: string) => pick(lang, ar, en)
 
   try {
     const { id } = await params
@@ -201,10 +213,10 @@ export async function GET(request: NextRequest, { params }: Params) {
       include: { organization: { select: { name: true, nameAr: true } } },
     })
     if (!report) {
-      return NextResponse.json({ error: 'التقرير غير موجود' }, { status: 404 })
+      return NextResponse.json({ error: t('التقرير غير موجود', 'Report not found') }, { status: 404 })
     }
     if (report.organizationId !== auth.user.organizationId) {
-      return NextResponse.json({ error: 'لا يمكنك الوصول لهذا التقرير' }, { status: 403 })
+      return NextResponse.json({ error: t('لا يمكنك الوصول لهذا التقرير', 'You do not have access to this report') }, { status: 403 })
     }
 
     const metrics = JSON.parse(report.metrics)
@@ -219,7 +231,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       projectsDetail,
     }
 
-    const html = generatePortfolioHTML(reportForHtml, metrics, report.organization, projectIds.length)
+    const html = generatePortfolioHTML(reportForHtml, metrics, report.organization, projectIds.length, lang)
     const reportName = safeFileName(`portfolio-${report.id}-${new Date(report.createdAt).toISOString().slice(0, 10)}`)
 
     const tmpDir = path.join(process.cwd(), 'tmp', 'report-pdfs')
@@ -305,7 +317,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (pdfPath) await unlink(pdfPath).catch(() => {})
 
     return NextResponse.json(
-      { error: 'فشل توليد ملف PDF' },
+      { error: t('فشل توليد ملف PDF', 'Failed to generate the PDF file') },
       { status: 500 },
     )
   }

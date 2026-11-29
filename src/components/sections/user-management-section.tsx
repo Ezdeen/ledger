@@ -180,7 +180,7 @@ export function UserManagementSection() {
               onClick={() => setAddOpen(true)}
               className="bg-white text-emerald-700 hover:bg-white/90"
             >
-              <UserPlus className="h-4 w-4 ml-1" />
+              <UserPlus className="h-4 w-4 me-1" />
               إضافة عضو
             </Button>
           </div>
@@ -242,7 +242,7 @@ export function UserManagementSection() {
                       <TableCell>
                         {u.mfaEnabled ? (
                           <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700">
-                            <Shield className="h-3 w-3 ml-1" /> مفعّل
+                            <Shield className="h-3 w-3 me-1" /> مفعّل
                           </Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">غير مفعّل</span>
@@ -320,7 +320,7 @@ export function UserManagementSection() {
                   value={addForm.email}
                   onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
                   placeholder="user@example.com"
-                  className="pr-9"
+                  className="ps-9"
                   dir="ltr"
                 />
               </div>
@@ -334,7 +334,7 @@ export function UserManagementSection() {
                   value={addForm.password}
                   onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
                   placeholder="8 أحرف على الأقل"
-                  className="pr-9 pl-9"
+                  className="ps-9 pe-9"
                   dir="ltr"
                 />
                 <button
@@ -363,7 +363,7 @@ export function UserManagementSection() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)} disabled={submitting}>إلغاء</Button>
             <Button onClick={handleAdd} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <UserPlus className="h-4 w-4 ml-1" />}
+              {submitting ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <UserPlus className="h-4 w-4 me-1" />}
               إضافة
             </Button>
           </DialogFooter>
@@ -411,7 +411,7 @@ export function UserManagementSection() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)} disabled={submitting}>إلغاء</Button>
             <Button onClick={handleEdit} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <Edit3 className="h-4 w-4 ml-1" />}
+              {submitting ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Edit3 className="h-4 w-4 me-1" />}
               حفظ
             </Button>
           </DialogFooter>
@@ -440,7 +440,7 @@ export function UserManagementSection() {
               disabled={submitting}
               className="bg-red-600 hover:bg-red-700"
             >
-              {submitting ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <Trash2 className="h-4 w-4 ml-1" />}
+              {submitting ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Trash2 className="h-4 w-4 me-1" />}
               نعم، إزالة
             </AlertDialogAction>
           </AlertDialogFooter>

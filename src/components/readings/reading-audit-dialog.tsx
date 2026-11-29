@@ -179,8 +179,8 @@ export function ReadingAuditDialog({ open, onOpenChange, readingId, onAudited }:
           <DialogTitle className="flex items-center gap-2 text-xl">
             <FileSearch className="h-5 w-5 text-primary" />
             استعلام وتدقيق القراءة
-            <Badge variant="outline" className="text-xs bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 mr-2">
-              <Lock className="h-3 w-3 ml-1" />
+            <Badge variant="outline" className="text-xs bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 ms-2">
+              <Lock className="h-3 w-3 me-1" />
               للقراءة فقط
             </Badge>
           </DialogTitle>
@@ -192,7 +192,7 @@ export function ReadingAuditDialog({ open, onOpenChange, readingId, onAudited }:
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="mr-2 text-sm text-muted-foreground">جاري تحميل بيانات التدقيق...</span>
+            <span className="ms-2 text-sm text-muted-foreground">جاري تحميل بيانات التدقيق...</span>
           </div>
         ) : !data ? (
           <div className="text-center py-12 text-muted-foreground">لا توجد بيانات</div>
@@ -231,7 +231,7 @@ export function ReadingAuditDialog({ open, onOpenChange, readingId, onAudited }:
                 <span className="text-xs text-muted-foreground">الحالة:</span>
                 <StatusBadge status={data.reading.qualityStatus} />
                 <StatusBadge status={data.reading.validationStatus} />
-                <div className="mr-auto">
+                <div className="ms-auto">
                   <HashCell hash={data.reading.canonicalPayloadHash} label="Hash" />
                 </div>
               </div>
@@ -409,7 +409,7 @@ export function ReadingAuditDialog({ open, onOpenChange, readingId, onAudited }:
                 <Eye className="h-4 w-4 text-primary" />
                 <h4 className="font-semibold text-sm">ملاحظة المدقق</h4>
                 <Badge variant="outline" className="text-xs bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300">
-                  <Lock className="h-3 w-3 ml-1" />
+                  <Lock className="h-3 w-3 me-1" />
                   لا تغيير للحالة
                 </Badge>
               </div>
@@ -444,12 +444,12 @@ export function ReadingAuditDialog({ open, onOpenChange, readingId, onAudited }:
           <Button onClick={handleSubmit} disabled={submitting || loading} className="bg-primary">
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 ml-1 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1 animate-spin" />
                 جاري الحفظ...
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 ml-1" />
+                <Save className="h-4 w-4 me-1" />
                 حفظ الملاحظة
               </>
             )}

@@ -187,7 +187,7 @@ export function ProjectBaselineCalculator({ projectId, projectType }: { projectI
 
       {loading ? (
         <div className="flex items-center justify-center py-6 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري التحميل...
+          <Loader2 className="h-4 w-4 animate-spin me-2" /> جاري التحميل...
         </div>
       ) : current ? (
         <div className="rounded-lg border p-3 space-y-2 bg-muted/30">
@@ -396,7 +396,7 @@ export function ProjectBaselineCalculator({ projectId, projectType }: { projectI
 
           <div className="flex items-center gap-2 pt-1">
             <Button type="button" size="sm" onClick={handleCalculate} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-1" /> : <Calculator className="h-3.5 w-3.5 ml-1" />}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1" /> : <Calculator className="h-3.5 w-3.5 me-1" />}
               احتساب وحفظ خط الأساس
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setShowForm(false)} disabled={saving}>
@@ -406,7 +406,7 @@ export function ProjectBaselineCalculator({ projectId, projectType }: { projectI
         </div>
       ) : (
         <Button type="button" variant="outline" size="sm" onClick={() => setShowForm(true)}>
-          <Calculator className="h-3.5 w-3.5 ml-1" />
+          <Calculator className="h-3.5 w-3.5 me-1" />
           {current ? 'إعادة احتساب خط الأساس' : 'احتساب خط الأساس'}
         </Button>
       )}

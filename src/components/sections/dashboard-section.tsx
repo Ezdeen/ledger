@@ -34,6 +34,7 @@ import {
   Legend,
 } from 'recharts'
 import { StatusBadge } from '@/components/platform/status-badge'
+import { useLocale } from '@/components/providers/locale-provider'
 
 interface DashboardData {
   organization: { id: string; name: string; nameAr: string; code: string; currency: string }
@@ -77,6 +78,7 @@ interface DashboardData {
 }
 
 export function DashboardSection() {
+  const { t } = useLocale()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -139,42 +141,42 @@ export function DashboardSection() {
       {/* Top KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <KpiCard
-          label="إجمالي الطاقة المُنتجة"
+          label={t('إجمالي الطاقة المُنتجة', 'Total energy produced')}
           value={fmtCompact(kpis.totalEnergyKwh)}
           unit="kWh"
           icon={Zap}
           variant="success"
           trend={periodTrends.energy ?? undefined}
-          trendLabel="آخر 30 يوم"
-          sublabel={`القدرة المنصوبة: ${fmt(kpis.totalCapacityKwp)} kWp`}
+          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
+          sublabel={`${t('القدرة المنصوبة:', 'Installed capacity:')} ${fmt(kpis.totalCapacityKwp)} kWp`}
         />
         <KpiCard
-          label="الكربون المتجنب"
+          label={t('الكربون المتجنب', 'Avoided carbon')}
           value={fmtCompact(kpis.totalCo2AvoidedKg)}
           unit="kgCO₂e"
           icon={Leaf}
           variant="success"
           trend={periodTrends.co2 ?? undefined}
-          trendLabel="آخر 30 يوم"
-          sublabel={`≈ ${fmt(kpis.totalCo2AvoidedTons)} طن CO₂e`}
+          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
+          sublabel={`≈ ${fmt(kpis.totalCo2AvoidedTons)} ${t('طن CO₂e', 'tCO₂e')}`}
         />
         <KpiCard
-          label="الوفر المالي"
+          label={t('الوفر المالي', 'Financial savings')}
           value={fmtCompact(kpis.totalSavingsSar)}
           unit={organization.currency}
           icon={DollarSign}
           variant="info"
           trend={periodTrends.savings ?? undefined}
-          trendLabel="آخر 30 يوم"
-          sublabel={`بمعدّل تعرفة متوسط ${kpis.avgTariffRetail.toFixed(3)} ${organization.currency}/kWh`}
+          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
+          sublabel={`${t('بمعدّل تعرفة متوسط', 'at an average tariff of')} ${kpis.avgTariffRetail.toFixed(3)} ${organization.currency}/kWh`}
         />
         <KpiCard
-          label="المشاريع النشطة"
+          label={t('المشاريع النشطة', 'Active projects')}
           value={kpis.activeProjects}
           unit={`/ ${kpis.totalProjects}`}
           icon={Sun}
           variant="default"
-          sublabel={`${kpis.connectedDevices}/${kpis.totalDevices} جهاز متصل`}
+          sublabel={`${kpis.connectedDevices}/${kpis.totalDevices} ${t('جهاز متصل', 'device(s) connected')}`}
         />
       </div>
 
@@ -185,16 +187,16 @@ export function DashboardSection() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-base">اتجاه الإنتاج اليومي</CardTitle>
-                <CardDescription className="text-xs">آخر 30 يومًا - الطاقة والكربون المتجنب</CardDescription>
+                <CardTitle className="text-base">{t('اتجاه الإنتاج اليومي', 'Daily production trend')}</CardTitle>
+                <CardDescription className="text-xs">{t('آخر 30 يومًا - الطاقة والكربون المتجنب', 'Last 30 days — energy and avoided carbon')}</CardDescription>
               </div>
               <div className="flex gap-2">
                 <Badge variant="outline" className="text-xs">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 ml-1.5" />
-                  الطاقة (kWh)
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 me-1.5" />
+                  {t('الطاقة (kWh)', 'Energy (kWh)')}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  <span className="h-2 w-2 rounded-full bg-teal-500 ml-1.5" />
+                  <span className="h-2 w-2 rounded-full bg-teal-500 me-1.5" />
                   CO₂e (kg)
                 </Badge>
               </div>
@@ -223,7 +225,7 @@ export function DashboardSection() {
                 <YAxis tick={{ fontSize: 10, fill: '#6b7280' }} tickFormatter={(v) => fmtCompact(v)} />
                 <Tooltip
                   contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }}
-                  formatter={(v: number, name: string) => [fmt(v), name === 'energy' ? 'الطاقة (kWh)' : 'CO₂e (kg)']}
+                  formatter={(v: number, name: string) => [fmt(v), name === 'energy' ? t('الطاقة (kWh)', 'Energy (kWh)') : 'CO₂e (kg)']}
                 />
                 <Area type="monotone" dataKey="energy" stroke="#16a34a" strokeWidth={2} fill="url(#energyGrad)" />
                 <Area type="monotone" dataKey="co2" stroke="#0891b2" strokeWidth={2} fill="url(#co2Grad)" />
@@ -235,17 +237,17 @@ export function DashboardSection() {
         {/* Data Quality Donut */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">جودة البيانات</CardTitle>
-            <CardDescription className="text-xs">حالة القراءات المستلَمة</CardDescription>
+            <CardTitle className="text-base">{t('جودة البيانات', 'Data quality')}</CardTitle>
+            <CardDescription className="text-xs">{t('حالة القراءات المستلَمة', 'Status of received readings')}</CardDescription>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
                 <Pie
                   data={[
-                    { name: 'متحقّق', value: dataQuality.validated, color: '#16a34a' },
-                    { name: 'مشبوه', value: dataQuality.suspect, color: '#ca8a04' },
-                    { name: 'مرفوض', value: dataQuality.rejected ?? 0, color: '#dc2626' },
+                    { name: t('متحقّق', 'Verified'), value: dataQuality.validated, color: '#16a34a' },
+                    { name: t('مشبوه', 'Suspect'), value: dataQuality.suspect, color: '#ca8a04' },
+                    { name: t('مرفوض', 'Rejected'), value: dataQuality.rejected ?? 0, color: '#dc2626' },
                   ]}
                   dataKey="value"
                   nameKey="name"
@@ -269,30 +271,30 @@ export function DashboardSection() {
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>متحقّق</span>
+                  <span>{t('متحقّق', 'Verified')}</span>
                 </div>
                 <span className="tabular-nums font-semibold">{fmt(dataQuality.validated)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-600" />
-                  <span>مشبوه</span>
+                  <span>{t('مشبوه', 'Suspect')}</span>
                 </div>
                 <span className="tabular-nums font-semibold">{fmt(dataQuality.suspect)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-red-600" />
-                  <span>مرفوض</span>
+                  <span>{t('مرفوض', 'Rejected')}</span>
                 </div>
                 <span className="tabular-nums font-semibold">{fmt(dataQuality.rejected ?? 0)}</span>
               </div>
               <p className="text-[10px] text-muted-foreground pt-1">
-                القراءات المشبوهة والمرفوضة مستبعدة من كل حسابات الطاقة والانبعاثات والتوفير أعلاه.
+                {t('القراءات المشبوهة والمرفوضة مستبعدة من كل حسابات الطاقة والانبعاثات والتوفير أعلاه.', 'Suspect and rejected readings are excluded from all the energy, emissions and savings calculations above.')}
               </p>
               <div className="pt-2 border-t">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">نسبة الجودة</span>
+                  <span className="text-muted-foreground">{t('نسبة الجودة', 'Quality rate')}</span>
                   <span className="font-bold text-emerald-600 tabular-nums">{kpis.dataQualityRate}%</span>
                 </div>
                 <Progress value={kpis.dataQualityRate} className="h-1.5 mt-1" />
@@ -305,34 +307,34 @@ export function DashboardSection() {
       {/* Secondary KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <KpiCard
-          label="الأجهزة المتصلة"
+          label={t('الأجهزة المتصلة', 'Connected devices')}
           value={kpis.connectedDevices}
           unit={`/ ${kpis.totalDevices}`}
           icon={Cpu}
           variant={kpis.offlineDevices > 0 ? 'warning' : 'success'}
-          sublabel={`${kpis.offlineDevices} غير متصل`}
+          sublabel={`${kpis.offlineDevices} ${t('غير متصل', 'offline')}`}
         />
         <KpiCard
-          label="الحالات المفتوحة"
+          label={t('الحالات المفتوحة', 'Open cases')}
           value={kpis.openCases}
           icon={AlertTriangle}
           variant={kpis.criticalCases > 0 ? 'danger' : 'default'}
-          sublabel={`${kpis.criticalCases} حرجة`}
+          sublabel={`${kpis.criticalCases} ${t('حرجة', 'critical')}`}
         />
         <KpiCard
-          label="تأكيدات Hedera"
+          label={t('تأكيدات Hedera', 'Hedera attestations')}
           value={kpis.confirmedAttestations}
           icon={ShieldCheck}
           variant="success"
-          sublabel={`${fmt(kpis.attestedItems)} عنصر موثّق`}
+          sublabel={`${fmt(kpis.attestedItems)} ${t('عنصر موثّق', 'attested item(s)')}`}
         />
         <KpiCard
-          label="نسبة التوثيق"
+          label={t('نسبة التوثيق', 'Attestation rate')}
           value={kpis.attestationRate}
           unit="%"
           icon={Activity}
           variant="info"
-          sublabel="من إجمالي القراءات"
+          sublabel={t('من إجمالي القراءات', 'of total readings')}
         />
       </div>
 
@@ -341,8 +343,8 @@ export function DashboardSection() {
         {/* Equivalences */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">المكافئات التوعوية</CardTitle>
-            <CardDescription className="text-xs">تقديرات تواصلية لأثر بيئي مكافئ</CardDescription>
+            <CardTitle className="text-base">{t('المكافئات التوعوية', 'Awareness equivalents')}</CardTitle>
+            <CardDescription className="text-xs">{t('تقديرات تواصلية لأثر بيئي مكافئ', 'Communication estimates of equivalent environmental impact')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
@@ -350,9 +352,9 @@ export function DashboardSection() {
                 🌳
               </div>
               <div className="flex-1">
-                <p className="text-xs text-muted-foreground">أشجار مكافئة</p>
+                <p className="text-xs text-muted-foreground">{t('أشجار مكافئة', 'Tree equivalent')}</p>
                 <p className="font-cairo text-xl font-bold tabular-nums">{fmt(kpis.treeEquivalent)}</p>
-                <p className="text-[10px] text-muted-foreground">شجرة/سنة</p>
+                <p className="text-[10px] text-muted-foreground">{t('شجرة/سنة', 'trees/year')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
@@ -360,13 +362,13 @@ export function DashboardSection() {
                 🚗
               </div>
               <div className="flex-1">
-                <p className="text-xs text-muted-foreground">كم سيارة متجنّب</p>
+                <p className="text-xs text-muted-foreground">{t('كم سيارة متجنّب', 'Car km avoided')}</p>
                 <p className="font-cairo text-xl font-bold tabular-nums">{fmt(kpis.carKmAvoided)}</p>
                 <p className="text-[10px] text-muted-foreground">km</p>
               </div>
             </div>
             <p className="text-[10px] text-muted-foreground leading-relaxed pt-2 border-t">
-              * هذه المكافئات تقديرية لأغراض التواصل وفق عوامل EPA. القيم الفعلية تتأثر بالمنهجية والعوامل المؤرخة.
+              {t('* هذه المكافئات تقديرية لأغراض التواصل وفق عوامل EPA. القيم الفعلية تتأثر بالمنهجية والعوامل المؤرخة.', '* These equivalents are estimates for communication purposes based on EPA factors. Actual values depend on the methodology and dated factors.')}
             </p>
           </CardContent>
         </Card>
@@ -376,8 +378,8 @@ export function DashboardSection() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-base">ترتيب المشاريع بالإنتاج</CardTitle>
-                <CardDescription className="text-xs">حسب الطاقة المُنتجة آخر 30 يومًا</CardDescription>
+                <CardTitle className="text-base">{t('ترتيب المشاريع بالإنتاج', 'Projects ranked by production')}</CardTitle>
+                <CardDescription className="text-xs">{t('حسب الطاقة المُنتجة آخر 30 يومًا', 'By energy produced in the last 30 days')}</CardDescription>
               </div>
               <TrendingUp className="h-5 w-5 text-emerald-600" />
             </div>
@@ -395,7 +397,7 @@ export function DashboardSection() {
                 />
                 <Tooltip
                   contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                  formatter={(v: number) => [`${fmt(v)} kWh`, 'الطاقة']}
+                  formatter={(v: number) => [`${fmt(v)} kWh`, t('الطاقة', 'Energy')]}
                   labelFormatter={(code) => {
                     const p = projectRanking.find((p) => p.code === code)
                     return p?.nameAr || code

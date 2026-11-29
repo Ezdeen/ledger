@@ -93,7 +93,7 @@ function SavedReportsList({ refreshKey }: { refreshKey: number }) {
   const handleDownload = async (id: string, title: string) => {
     setDownloadingId(id)
     try {
-      const res = await fetch(`/api/portfolio-reports/${id}/pdf`)
+      const res = await fetch(`/api/portfolio-reports/${id}/pdf?lang=${locale}`)
       if (!res.ok) {
         const d = await res.json().catch(() => null)
         // details يحتوي السبب التقني الفعلي (خطأ Playwright، حقل ناقص في اللقطة...)
@@ -444,7 +444,7 @@ export function PortfolioSection() {
             <AccordionItem value="limitations">
               <AccordionTrigger className="text-sm">القيود الحالية (Limitations)</AccordionTrigger>
               <AccordionContent>
-                <ul className="space-y-2 text-xs text-muted-foreground list-disc pr-4">
+                <ul className="space-y-2 text-xs text-muted-foreground list-disc ps-4">
                   {m.limitations.map((l, i) => <li key={i}>{l}</li>)}
                 </ul>
               </AccordionContent>

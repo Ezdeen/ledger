@@ -98,7 +98,7 @@ function GroupCard({ g }: { g: CatalogGroup }) {
         <div className="text-sm font-semibold flex items-center gap-2">
           <Icon className="h-4 w-4" />
           {g.title}
-          <span className="text-xs opacity-80 mr-auto">{g.titleEn}</span>
+          <span className="text-xs opacity-80 ms-auto">{g.titleEn}</span>
         </div>
         <p className="text-[10px] opacity-90 mt-0.5">{g.source === 'guardian' ? 'مؤشرات معرَّفة في Guardian' : 'قياسات المنصة (لا يقابلها مخرج في Guardian)'}</p>
       </div>

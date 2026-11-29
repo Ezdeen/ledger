@@ -315,7 +315,7 @@ export function CalculatorSection() {
           </div>
           <div className="flex items-end">
             <Button onClick={run} disabled={loading} className="w-full">
-              {loading ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <Calculator className="h-4 w-4 ml-1" />}
+              {loading ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Calculator className="h-4 w-4 me-1" />}
               احسب
             </Button>
           </div>

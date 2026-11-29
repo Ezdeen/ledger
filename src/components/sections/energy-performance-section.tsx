@@ -165,8 +165,8 @@ export function EnergyPerformanceSection() {
             </Button>
 
             {stats.totalAlerts > 0 && (
-              <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200 ml-auto">
-                <Bell className="h-3 w-3 ml-1" />
+              <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200 me-auto">
+                <Bell className="h-3 w-3 me-1" />
                 {stats.totalAlerts} تنبيه
                 {stats.criticalAlerts > 0 && ` (${stats.criticalAlerts} حرج)`}
               </Badge>
@@ -243,7 +243,7 @@ export function EnergyPerformanceSection() {
                         }`}>
                           {SEVERITY_LABELS[alert.severity] || alert.severity}
                         </Badge>
-                        <span className="text-[10px] text-muted-foreground mr-auto">{alert.projectCode}</span>
+                        <span className="text-[10px] text-muted-foreground ms-auto">{alert.projectCode}</span>
                       </div>
                       <p className="text-xs text-muted-foreground">{alert.message}</p>
                     </div>
@@ -383,7 +383,7 @@ export function EnergyPerformanceSection() {
             <table className="w-full text-xs">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className="p-2 text-right">المشروع</th>
+                  <th className="p-2 text-end">المشروع</th>
                   <th className="p-2 text-center">الطاقة</th>
                   <th className="p-2 text-center">القدرة</th>
                   <th className="p-2 text-center">PR</th>

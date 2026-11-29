@@ -16,6 +16,7 @@ import { getEmissionFactor, getConversionFactor } from '@/lib/reference-data'
 import { getHederaNetwork, getHashscanUrl } from '@/lib/hedera'
 import { calculateWaterSavings, estimateBaselineWaterUseM3 } from '@/lib/irrigation'
 import { computeIndicativeTreeRemovals } from '@/lib/methodologies'
+import { pick, type Locale } from '@/lib/i18n'
 import { buildKpiCatalog, estimateAfforestation } from '@/lib/report-kpi-catalog'
 import {
   buildBankSummary,
@@ -58,7 +59,15 @@ export function fmtReportDateTime(d: Date | string): string {
   })
 }
 
-export async function generateReportData(reportId: string) {
+const TREE_WARNING_EN: Record<string, string> = {
+  'تقدير مبني على معامل ثابت لكل شجرة وليس على كتلة حيوية مقيسة؛ غير مطابق لـ AR-ACM0003.':
+    'An estimate based on a fixed per-tree factor rather than measured biomass; does not conform to AR-ACM0003.',
+  'نسبة البقاء مستهدفة (survivalRateTarget) وليست مقيسة حقليًا.':
+    'The survival rate is a target (survivalRateTarget), not measured in the field.',
+}
+
+export async function generateReportData(reportId: string, lang: Locale = 'ar') {
+  const t = (ar: string, en: string) => pick(lang, ar, en)
   const report = await db.report.findUnique({
     where: { id: reportId },
     include: {
@@ -375,6 +384,7 @@ export async function generateReportData(reportId: string) {
     return {
       category: b.category,
       categoryLabelAr: isEnergyCategory ? 'الطاقة المتجددة / كفاءة الطاقة' : 'استدامة المياه والري',
+      categoryLabel: isEnergyCategory ? t('الطاقة المتجددة / كفاءة الطاقة', 'Renewable energy / energy efficiency') : t('استدامة المياه والري', 'Water sustainability & irrigation'),
       baselinePeriodMonths: b.baselinePeriodMonths,
       baselineCo2eTonsRaw: b.baselineCo2eTons,
       baselineCo2eTonsProRated: Math.round(baselineCo2eTonsProRated * 1000) / 1000,
@@ -411,22 +421,28 @@ export async function generateReportData(reportId: string) {
   const avoidedClaimGrade: 'methodology_compliant' | 'indicative' = 'indicative'
   const methodologyWarnings: string[] = []
   if (!isAfforestation) {
-    methodologyWarnings.push('لا يوجد تقييم موثق للإضافية؛ نتائج تخفيض الانبعاثات تظل تقديرية حتى استكمال التقييم.')
+    methodologyWarnings.push(t('لا يوجد تقييم موثق للإضافية؛ نتائج تخفيض الانبعاثات تظل تقديرية حتى استكمال التقييم.', 'There is no documented additionality assessment; emission-reduction results remain indicative until it is completed.'))
   }
   if (!isAfforestation && (cachedEfs.length === 0 || cachedEfs.some((e) => !e.eff.isCombinedMargin))) {
     methodologyWarnings.push(
-      'الكربون المُتجنَّب محسوب بمعامل شبكة متوسط (location-based) وليس Combined Margin وفق CDM Tool 07؛ ' +
-        'الرقم مؤشر لجرد Scope 2 ولا يُقدَّم كتخفيض مطابق لـ AMS-I.D.',
+      t(
+        'الكربون المُتجنَّب محسوب بمعامل شبكة متوسط (location-based) وليس Combined Margin وفق CDM Tool 07؛ ' +
+          'الرقم مؤشر لجرد Scope 2 ولا يُقدَّم كتخفيض مطابق لـ AMS-I.D.',
+        'Avoided carbon is calculated with an average (location-based) grid factor, not the Combined Margin per CDM Tool 07; ' +
+          'the figure is an indicator for a Scope 2 inventory and is not presented as a reduction compliant with AMS-I.D.',
+      ),
     )
   }
   if (isAfforestation) {
     methodologyWarnings.push(
-      ...computeIndicativeTreeRemovals({ aliveTrees, years: treeYears, kgCo2PerTreePerYear: treeFactor, survivalIsMeasured: false }).warnings,
+      ...computeIndicativeTreeRemovals({ aliveTrees, years: treeYears, kgCo2PerTreePerYear: treeFactor, survivalIsMeasured: false }).warnings.map((w) =>
+        lang === 'en' ? TREE_WARNING_EN[w] ?? w : w,
+      ),
     )
   }
   const staleRuns = staleness.filter((x) => x.stale).length
   if (staleRuns > 0) {
-    methodologyWarnings.push(`${staleRuns} من عمليات الحساب أُجريت بنسخة منهجية سابقة أو بلا نسخة موثّقة؛ أعد تشغيل الحساب لمطابقة النسخة الحالية.`)
+    methodologyWarnings.push(t(`${staleRuns} من عمليات الحساب أُجريت بنسخة منهجية سابقة أو بلا نسخة موثّقة؛ أعد تشغيل الحساب لمطابقة النسخة الحالية.`, `${staleRuns} calculation run(s) used an earlier or undocumented methodology version; re-run the calculation to match the current version.`))
   }
   const methodology = {
     code: carbonMethodology.code,
@@ -447,14 +463,18 @@ export async function generateReportData(reportId: string) {
       ? [{
           code: 'smart_irrigation_water_balance_v1',
           guardianBacked: false,
-          note: 'معادلة ميزان مائي خاصة بالمنصة (FAO-56/ISO 14046)؛ لا توجد سياسة مكافئة في Guardian Methodology Library. ' +
-            'الجزء الكربوني (طاقة الضخ المُوفَّرة × معامل الشبكة) يمكن ربطه بـ CDM Tool 05 + Tool 07 في مرحلة لاحقة.',
+          note: t(
+            'معادلة ميزان مائي خاصة بالمنصة (FAO-56/ISO 14046)؛ لا توجد سياسة مكافئة في Guardian Methodology Library. ' +
+              'الجزء الكربوني (طاقة الضخ المُوفَّرة × معامل الشبكة) يمكن ربطه بـ CDM Tool 05 + Tool 07 في مرحلة لاحقة.',
+            'Platform-specific water-balance equation (FAO-56/ISO 14046); there is no equivalent policy in the Guardian Methodology Library. ' +
+              'The carbon part (pumping energy saved × grid factor) can be linked to CDM Tool 05 + Tool 07 at a later stage.',
+          ),
         }]
       : [],
     estimatedKpis: [
       'energy.energyExported', 'energy.selfConsumption', 'water.waterSaved', 'water.waterConsumed',
       'economy.greenInvestment', 'dataQuality.accuracy', 'dataQuality.timeliness', 'attestation.auditCoveragePercent',
-      'summary.performanceRatio (5.5 kWh/kWp/day ثابتة)', 'summary.selfConsumed/exported (70/30 افتراضية)',
+      t('summary.performanceRatio (5.5 kWh/kWp/day ثابتة)', 'summary.performanceRatio (fixed 5.5 kWh/kWp/day)'), t('summary.selfConsumed/exported (70/30 افتراضية)', 'summary.selfConsumed/exported (default 70/30)'),
     ],
   }
 
@@ -465,18 +485,18 @@ export async function generateReportData(reportId: string) {
   const impactLines: Array<{ label: string; value: number; unit: string; estimate?: boolean }> = []
   if (isAfforestation) {
     impactLines.push(
-      { label: 'أشجار مزروعة', value: report.project.treeCount || 0, unit: 'شجرة' },
-      { label: 'إزالة الكربون المقدّرة (إجمالي منذ الزراعة)', value: Math.round(co2Sequestered / 10) / 100, unit: 'طن CO₂e', estimate: true },
+      { label: t('أشجار مزروعة', 'Trees planted'), value: report.project.treeCount || 0, unit: t('شجرة', 'trees') },
+      { label: t('إزالة الكربون المقدّرة (إجمالي منذ الزراعة)', 'Estimated carbon removal (cumulative since planting)'), value: Math.round(co2Sequestered / 10) / 100, unit: t('طن CO₂e', 'tCO₂e'), estimate: true },
     )
   } else if (report.project.projectType === 'smart_irrigation') {
     impactLines.push(
-      { label: 'مياه الري المستخدمة', value: Math.round(irrigationWaterUsedM3 * 100) / 100, unit: 'م³' },
-      { label: 'مياه موفَّرة', value: irrigationWaterSavedM3, unit: 'م³' },
+      { label: t('مياه الري المستخدمة', 'Irrigation water used'), value: Math.round(irrigationWaterUsedM3 * 100) / 100, unit: t('م³', 'm³') },
+      { label: t('مياه موفَّرة', 'Water saved'), value: irrigationWaterSavedM3, unit: t('م³', 'm³') },
     )
   } else {
     impactLines.push(
-      { label: 'الطاقة المُنتَجة', value: Math.round(totalEnergy * 100) / 100, unit: 'kWh' },
-      { label: 'الانبعاثات المتجنَّبة', value: Math.round((totalCo2Avoided / 1000) * 100) / 100, unit: 'طن CO₂e' },
+      { label: t('الطاقة المُنتَجة', 'Energy generated'), value: Math.round(totalEnergy * 100) / 100, unit: 'kWh' },
+      { label: t('الانبعاثات المتجنَّبة', 'Avoided emissions'), value: Math.round((totalCo2Avoided / 1000) * 100) / 100, unit: t('طن CO₂e', 'tCO₂e') },
     )
   }
   const impactSummary = {
@@ -487,15 +507,15 @@ export async function generateReportData(reportId: string) {
       : { trees: Math.round(treeEquivalent), carKm: Math.round(carKmAvoided) },
     // كيف حُسب الرقم، بجملة واحدة
     howCalculated: isAfforestation
-      ? 'تقدير مبني على عدد الأشجار ومعدل امتصاص سنوي لكل شجرة (تقريبي، لا يعتمد على قياس الكتلة الحيوية).'
+      ? t('تقدير مبني على عدد الأشجار ومعدل امتصاص سنوي لكل شجرة (تقريبي، لا يعتمد على قياس الكتلة الحيوية).', 'An estimate based on the number of trees and an annual per-tree uptake rate (approximate; not based on biomass measurement).')
       : report.project.projectType === 'smart_irrigation'
-        ? 'ميزان مائي مبني على قراءات عدّاد المياه ومجسّات الرطوبة (معادلة خاصة بالمنصة، لا يوجد مقابل لها في Guardian).'
-        : 'الانبعاثات المتجنَّبة = الطاقة المُنتَجة × معامل انبعاثات الشبكة (صيغة CDM AMS-I.D كما في Guardian).',
+        ? t('ميزان مائي مبني على قراءات عدّاد المياه ومجسّات الرطوبة (معادلة خاصة بالمنصة، لا يوجد مقابل لها في Guardian).', 'A water balance based on water-meter and soil-moisture readings (a platform-specific equation with no Guardian equivalent).')
+        : t('الانبعاثات المتجنَّبة = الطاقة المُنتَجة × معامل انبعاثات الشبكة (صيغة CDM AMS-I.D كما في Guardian).', 'Avoided emissions = energy generated × grid emission factor (CDM AMS-I.D formula, as in Guardian).'),
     gridFactor: isAfforestation || report.project.projectType === 'smart_irrigation' || !gfFirst
       ? null
       : {
           kgCo2PerKwh: Math.round(blendedEmissionFactor * 10000) / 10000,
-          basis: gfFirst.basis === 'combined_margin' ? 'Combined Margin (CDM Tool 07)' : 'متوسط انبعاثات الشبكة',
+          basis: gfFirst.basis === 'combined_margin' ? 'Combined Margin (CDM Tool 07)' : t('متوسط انبعاثات الشبكة', 'Average grid emissions'),
           source: gfFirst.source,
           version: gfFirst.version,
         },
@@ -507,7 +527,7 @@ export async function generateReportData(reportId: string) {
           url: `${guardianBase}/${encodeURI(carbonMethodology.guardian.sourcePath)}`,
         },
     // الغرض: إفصاح وتمويل أخضر. ليس رصيد كربون معتمدًا (لذلك لا يُشترط تقييم إضافية).
-    purposeNote: 'أرقام للإفصاح البيئي والتمويل الأخضر محسوبة آليًا من قراءات موثّقة؛ ليست رصيد كربون معتمدًا.',
+    purposeNote: t('أرقام للإفصاح البيئي والتمويل الأخضر محسوبة آليًا من قراءات موثّقة؛ ليست رصيد كربون معتمدًا.', 'Figures for environmental disclosure and green finance, computed automatically from attested readings; not a certified carbon credit.'),
   }
 
   // === ملخص ضابط التمويل الأخضر (مصدر واحد للـ PDF والتنزيل والواجهة) ===
@@ -516,7 +536,7 @@ export async function generateReportData(reportId: string) {
   const bankSummary = buildBankSummary({
     kind: impactSummary.kind as 'energy' | 'afforestation' | 'irrigation',
     project: {
-      name: report.project.nameAr || report.project.name,
+      name: lang === 'ar' ? report.project.nameAr || report.project.name : report.project.name || report.project.nameAr || '',
       code: report.project.code,
       city: report.project.city,
       country: report.project.country,
@@ -569,20 +589,20 @@ export async function generateReportData(reportId: string) {
       attributionSharePct: f.attributionSharePct,
       attributableCo2AvoidedTons: f.attributableCo2AvoidedTons,
     })),
-  })
+  }, lang)
 
   // === Governance / ESG & green-lending standards matrix ===
   // مصفوفة ثابتة تربط كل قسم من التقرير بالإطار/المعيار الذي يستند إليه، لتسهيل استخدام
   // التقرير كأساس لتقرير ESG منفصل أو كمستند داعم لطلب قرض أخضر لدى بنك/جهة تمويل.
   const standardsMatrix = [
-    { section: 'الطاقة والانبعاثات (Scope 2 — جرد مؤسسي)', frameworks: ['GHG Protocol – Scope 2 (location-based)', 'ISO 14064-1', 'GRI 302: Energy', 'GRI 305: Emissions'] },
-    { section: 'التخفيض على مستوى المشروع (Emission Reductions)', frameworks: ['CDM AMS-I.D (Guardian Methodology Library)', 'CDM Tool 07 – Combined Margin', 'ISO 14064-2'] },
-    { section: 'نصيب الجهات الممولة من الأثر', frameworks: ['PCAF Global GHG Accounting & Reporting Standard, Part A (Project Finance)'] },
-    { section: 'المياه والري الذكي', frameworks: ['ISO 14046 Water Footprint', 'FAO CROPWAT Guidelines', 'GRI 303: Water and Effluents'] },
-    { section: 'التشجير والتنوع الحيوي', frameworks: ['GHG Protocol – Land Use, Land-Use Change (LULUCF, indicative)', 'GRI 304: Biodiversity'] },
-    { section: 'خط الأساس (Before-State)', frameworks: ['GHG Protocol – Baseline & Additionality Guidance', 'ISO 14046 (فئة المياه)'] },
-    { section: 'التحقق والتوثيق', frameworks: ['Hedera Hashgraph DLT (سجل غير قابل للتعديل)', 'Assurance principles أقرب لـ ISAE 3410 (Greenhouse Gas Assertions)'] },
-    { section: 'الحوكمة والإفصاح العام', frameworks: ['TCFD Recommendations (المقاييس والأهداف)', 'SDG 7 / SDG 6 / SDG 13'] },
+    { section: t('الطاقة والانبعاثات (Scope 2 — جرد مؤسسي)', 'Energy & emissions (Scope 2 — corporate inventory)'), frameworks: ['GHG Protocol – Scope 2 (location-based)', 'ISO 14064-1', 'GRI 302: Energy', 'GRI 305: Emissions'] },
+    { section: t('التخفيض على مستوى المشروع (Emission Reductions)', 'Project-level reductions (Emission Reductions)'), frameworks: ['CDM AMS-I.D (Guardian Methodology Library)', 'CDM Tool 07 – Combined Margin', 'ISO 14064-2'] },
+    { section: t('نصيب الجهات الممولة من الأثر', 'Funders’ share of impact'), frameworks: ['PCAF Global GHG Accounting & Reporting Standard, Part A (Project Finance)'] },
+    { section: t('المياه والري الذكي', 'Water & smart irrigation'), frameworks: ['ISO 14046 Water Footprint', 'FAO CROPWAT Guidelines', 'GRI 303: Water and Effluents'] },
+    { section: t('التشجير والتنوع الحيوي', 'Afforestation & biodiversity'), frameworks: ['GHG Protocol – Land Use, Land-Use Change (LULUCF, indicative)', 'GRI 304: Biodiversity'] },
+    { section: t('خط الأساس (Before-State)', 'Baseline (Before-State)'), frameworks: ['GHG Protocol – Baseline & Additionality Guidance', t('ISO 14046 (فئة المياه)', 'ISO 14046 (water category)')] },
+    { section: t('التحقق والتوثيق', 'Verification & attestation'), frameworks: [t('Hedera Hashgraph DLT (سجل غير قابل للتعديل)', 'Hedera Hashgraph DLT (immutable ledger)'), t('Assurance principles أقرب لـ ISAE 3410 (Greenhouse Gas Assertions)', 'Assurance principles closest to ISAE 3410 (Greenhouse Gas Assertions)')] },
+    { section: t('الحوكمة والإفصاح العام', 'Governance & public disclosure'), frameworks: [t('TCFD Recommendations (المقاييس والأهداف)', 'TCFD Recommendations (metrics and targets)'), 'SDG 7 / SDG 6 / SDG 13'] },
   ]
 
   // === Data provenance / traceability chain ===
@@ -592,11 +612,11 @@ export async function generateReportData(reportId: string) {
   const dataProvenance = {
     devices: (report.project as any).devices || [],
     primaryMeter: report.project.projectType === 'smart_irrigation'
-      ? { label: 'عداد المياه الذكي', serial: report.project.waterMeterSerial, type: report.project.waterMeterType }
+      ? { label: t('عداد المياه الذكي', 'Smart water meter'), serial: report.project.waterMeterSerial, type: report.project.waterMeterType }
       : report.project.projectType === 'afforestation'
-        ? { label: 'مستشعر IoT', serial: report.project.iotSensorSerial, type: report.project.iotSensorModel, protocol: report.project.iotProtocol, frequency: report.project.iotDataFrequency }
-        : { label: 'الإنفرتر الرئيسي', serial: report.project.inverterSerial, type: report.project.inverterType },
-    ingestionPath: 'جهاز قياس ميداني → n8n (حساب Hash_08) → واجهة الإدخال /api/integrations → إعادة حساب canonicalPayloadHash داخل المنصة ومطابقته → تصنيف الجودة (qualityStatus) → تجميع في AttestationBatch → تثبيت على شبكة Hedera',
+        ? { label: t('مستشعر IoT', 'IoT sensor'), serial: report.project.iotSensorSerial, type: report.project.iotSensorModel, protocol: report.project.iotProtocol, frequency: report.project.iotDataFrequency }
+        : { label: t('الإنفرتر الرئيسي', 'Main inverter'), serial: report.project.inverterSerial, type: report.project.inverterType },
+    ingestionPath: t('جهاز قياس ميداني → n8n (حساب Hash_08) → واجهة الإدخال /api/integrations → إعادة حساب canonicalPayloadHash داخل المنصة ومطابقته → تصنيف الجودة (qualityStatus) → تجميع في AttestationBatch → تثبيت على شبكة Hedera', 'Field metering device → n8n (Hash_08 computation) → ingestion API /api/integrations → canonicalPayloadHash recomputed and matched inside the platform → quality classification (qualityStatus) → grouped into an AttestationBatch → anchored on the Hedera network'),
     totalReadings: allReadings.length,
     readingsWithHederaTx: attestedTxCount,
     readingsHashMatched: hashMatchedCount,
@@ -670,7 +690,7 @@ export async function generateReportData(reportId: string) {
       hashMismatches,
     },
     attestation: { onChainVerifiedPct: verifiedDataPercent, confirmedBatches: confirmedBatches.length },
-  })
+  }, lang)
 
   return {
     report,

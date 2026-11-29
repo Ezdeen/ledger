@@ -4,7 +4,7 @@ import { Search, Globe, Clock, RefreshCw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useState, useEffect } from 'react'
-import { appCopy, type Locale } from '@/lib/i18n'
+import { appCopy, intlLocaleOf, type Locale } from '@/lib/i18n'
 
 interface HeaderProps {
   title: string
@@ -22,7 +22,7 @@ export function Header({ title, subtitle, lastUpdated, onRefresh, locale, onLoca
     const update = () => {
       const now = new Date()
       setCurrentTime(
-        now.toLocaleString('ar-SA', {
+        now.toLocaleString(intlLocaleOf(locale), {
           hour: '2-digit',
           minute: '2-digit',
           day: '2-digit',
@@ -36,12 +36,12 @@ export function Header({ title, subtitle, lastUpdated, onRefresh, locale, onLoca
     update()
     const t = setInterval(update, 60000)
     return () => clearInterval(t)
-  }, [])
+  }, [locale])
 
   return (
     <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
       <div className="flex items-center gap-4 px-4 md:px-6 py-3">
-        <div className="flex-1 min-w-0 pr-12 md:pr-0">
+        <div className="flex-1 min-w-0 ps-12 md:ps-0">
           <h2 className="font-cairo text-lg md:text-xl font-bold truncate">{title}</h2>
           {subtitle && (
             <p className="text-xs md:text-sm text-muted-foreground truncate mt-0.5">{subtitle}</p>
@@ -53,7 +53,7 @@ export function Header({ title, subtitle, lastUpdated, onRefresh, locale, onLoca
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={appCopy[locale].search}
-              className="pr-9 h-9 bg-muted/50 border-0 focus-visible:ring-1"
+              className="ps-9 h-9 bg-muted/50 border-0 focus-visible:ring-1"
             />
           </div>
         </div>

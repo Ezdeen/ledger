@@ -90,13 +90,13 @@ export function BaselineSection() {
                 onChange={(e) => { setQuery(e.target.value); setIsSearchOpen(true) }}
                 onFocus={() => setIsSearchOpen(true)}
                 placeholder="اكتب اسم المشروع..."
-                className="pr-9"
+                className="ps-9"
               />
               {isSearchOpen && (
                 <div className="absolute z-10 mt-1 w-full rounded-lg border bg-popover shadow-md max-h-64 overflow-y-auto">
                   {loading ? (
                     <div className="flex items-center justify-center py-4 text-xs text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin ml-2" /> جاري تحميل المشاريع...
+                      <Loader2 className="h-3.5 w-3.5 animate-spin me-2" /> جاري تحميل المشاريع...
                     </div>
                   ) : filtered.length === 0 ? (
                     <p className="py-4 text-center text-xs text-muted-foreground">لا يوجد مشروع مطابق</p>
@@ -109,7 +109,7 @@ export function BaselineSection() {
                           key={p.id}
                           type="button"
                           onClick={() => handleSelect(p)}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-right text-sm hover:bg-muted transition-colors"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-end text-sm hover:bg-muted transition-colors"
                         >
                           <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <span className="flex-1 min-w-0 truncate">{p.nameAr || p.name}</span>
@@ -138,7 +138,7 @@ export function BaselineSection() {
                 </div>
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={handleClearSelection}>
-                <X className="h-3.5 w-3.5 ml-1" />
+                <X className="h-3.5 w-3.5 me-1" />
                 تغيير المشروع
               </Button>
             </div>

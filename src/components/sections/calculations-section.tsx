@@ -209,7 +209,7 @@ export function CalculationsSection() {
             </div>
           </div>
           <Button onClick={runCalculation} disabled={running || !selectedProject}>
-            <Calculator className="h-4 w-4 ml-1" />
+            <Calculator className="h-4 w-4 me-1" />
             {running ? 'جاري الحساب...' : 'تشغيل الحساب'}
           </Button>
 
@@ -218,7 +218,7 @@ export function CalculationsSection() {
               <div className="flex items-center gap-2 mb-3">
                 <TrendingUp className="h-5 w-5 text-emerald-600" />
                 <h4 className="font-semibold text-sm">نتائج الحساب</h4>
-                <Badge variant="outline" className="text-xs ml-auto">Run ID: {result.run.id.slice(0, 8)}</Badge>
+                <Badge variant="outline" className="text-xs me-auto">Run ID: {result.run.id.slice(0, 8)}</Badge>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div>
@@ -338,7 +338,7 @@ export function CalculationsSection() {
                       <CardTitle className="text-sm flex items-center gap-2">
                         <FileCheck className="h-4 w-4" />
                         {fw.name}
-                        <span className="text-[10px] opacity-80 mr-auto">{fw.code}</span>
+                        <span className="text-[10px] opacity-80 ms-auto">{fw.code}</span>
                       </CardTitle>
                       <p className="text-xs opacity-90">{fw.nameAr}</p>
                     </CardHeader>
@@ -489,7 +489,7 @@ export function CalculationsSection() {
                         className="w-full h-7 text-xs"
                         onClick={() => setTraceDialog(kpi)}
                       >
-                        <Eye className="h-3 w-3 ml-1" />
+                        <Eye className="h-3 w-3 me-1" />
                         عرض تفاصيل التتبع
                       </Button>
                     </CardContent>

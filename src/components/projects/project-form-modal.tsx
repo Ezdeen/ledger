@@ -736,7 +736,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       key={t.code}
                       type="button"
                       onClick={() => updateField('projectType', t.code)}
-                      className={`p-3 rounded-lg border-2 text-right transition-all ${
+                      className={`p-3 rounded-lg border-2 text-end transition-all ${
                         form.projectType === t.code
                           ? 'border-primary bg-primary/5'
                           : 'border-border hover:border-primary/50'
@@ -1242,7 +1242,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                 </div>
                 <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 text-xs text-blue-800 dark:text-blue-300">
-                  <Wifi className="h-3 w-3 inline ml-1" />
+                  <Wifi className="h-3 w-3 inline me-1" />
                   <strong>ملاحظة:</strong> سيتم إنشاء جهاز IoT تلقائيًا عند حفظ المشروع إذا أدخلت سيريال نمبر المستشعر.
                   البيانات المستلمة من المستشعر تُخزَّن كقراءات في النظام وتُعرض في مركز البيانات.
                 </div>
@@ -1526,7 +1526,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     value={form.sponsorPhone}
                     onChange={(e) => updateField('sponsorPhone', e.target.value)}
                     placeholder="+966 11 555 1234"
-                    className={`pr-9 ${errors.sponsorPhone ? 'border-red-500' : ''}`}
+                    className={`ps-9 ${errors.sponsorPhone ? 'border-red-500' : ''}`}
                     dir="ltr"
                   />
                 </div>
@@ -1624,7 +1624,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 ml-1 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1 animate-spin" />
                 {isEditMode ? 'جاري التحديث...' : 'جاري الإنشاء...'}
               </>
             ) : (

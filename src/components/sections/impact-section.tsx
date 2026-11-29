@@ -336,7 +336,7 @@ export function ImpactSection() {
                 <table className="w-full text-xs">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="p-2 text-right">المشروع</th>
+                      <th className="p-2 text-end">المشروع</th>
                       <th className="p-2 text-center">يومي</th>
                       <th className="p-2 text-center">شهري</th>
                       <th className="p-2 text-center">سنوي</th>
@@ -414,8 +414,8 @@ export function ImpactSection() {
                   <table className="w-full text-xs">
                     <thead className="bg-muted/50">
                       <tr>
-                        <th className="p-2 text-right">المشروع</th>
-                        <th className="p-2 text-right">الجهة الممولة</th>
+                        <th className="p-2 text-end">المشروع</th>
+                        <th className="p-2 text-end">الجهة الممولة</th>
                         <th className="p-2 text-center">نسبة الإسناد</th>
                         <th className="p-2 text-center">طريقة الاحتساب</th>
                         <th className="p-2 text-center">إجمالي المشروع (100%)</th>
@@ -552,7 +552,7 @@ export function ImpactSection() {
                         </CardDescription>
                       </div>
                       <Badge variant="outline" className="text-xs bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700">
-                        <Heart className="h-3 w-3 ml-1" />
+                        <Heart className="h-3 w-3 me-1" />
                         صحة الموقع: {p.afforestation?.healthScore}%
                       </Badge>
                     </div>
@@ -730,7 +730,7 @@ export function ImpactSection() {
 
           {/* Disclaimer */}
           <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 text-xs text-amber-800 dark:text-amber-300">
-            <AlertCircle className="h-3 w-3 inline ml-1" />
+            <AlertCircle className="h-3 w-3 inline me-1" />
             <strong>تنبيه:</strong> وحدات الأثر الداخلية ليست اعتمادات كربونية تجارية. التداول والاعتماد التجاري مؤجلان حتى استيفاء المتطلبات القانونية والمنهجية.
           </div>
         </CardContent>

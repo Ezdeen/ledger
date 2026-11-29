@@ -109,3 +109,42 @@ export const loginCopy = {
     projectManager: 'Project manager',
   },
 } as const
+
+// ───────────────────────── Locale helpers (shared by client + server) ─────────────────────────
+
+/** Cookie that carries the chosen language so the server (layout, API routes, PDFs) can read it. */
+export const LOCALE_COOKIE = 'eco-locale'
+
+export function isLocale(value: unknown): value is Locale {
+  return value === 'ar' || value === 'en'
+}
+
+export function resolveLocale(value: unknown): Locale {
+  return isLocale(value) ? value : defaultLocale
+}
+
+export function dirOf(locale: Locale): 'rtl' | 'ltr' {
+  return locale === 'ar' ? 'rtl' : 'ltr'
+}
+
+/** Pick the string for the active locale: `pick(locale, 'مرحبا', 'Hello')`. */
+export function pick<T>(locale: Locale, ar: T, en: T): T {
+  return locale === 'en' ? en : ar
+}
+
+/** Locale tag for Intl APIs. Gregorian calendar is forced for Arabic (ar-SA defaults to Umm al-Qura). */
+export function intlLocaleOf(locale: Locale): string {
+  return locale === 'ar' ? 'ar-u-ca-gregory-nu-latn' : 'en-GB'
+}
+
+/**
+ * Resolve the locale of an incoming API request: explicit `?lang=` wins,
+ * then the language cookie, then the default.
+ */
+export function localeFromRequest(request: { url: string; headers: Headers }): Locale {
+  const fromQuery = new URL(request.url).searchParams.get('lang')
+  if (isLocale(fromQuery)) return fromQuery
+  const cookie = request.headers.get('cookie') ?? ''
+  const match = cookie.match(new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=(ar|en)`))
+  return match ? (match[1] as Locale) : defaultLocale
+}

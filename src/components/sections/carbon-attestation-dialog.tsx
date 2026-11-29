@@ -93,7 +93,7 @@ export function CarbonAttestationDialog({
         <ScrollArea className="flex-1 px-5 pb-5">
           {loading && (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin ml-2" /> جارِ التحميل...
+              <Loader2 className="h-5 w-5 animate-spin me-2" /> جارِ التحميل...
             </div>
           )}
 
@@ -177,7 +177,7 @@ export function CarbonAttestationDialog({
                           <p className="font-medium truncate">{inp.label}</p>
                           <p className="text-muted-foreground truncate">{inp.sourceDetail}</p>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0 pr-2">
+                        <div className="flex items-center gap-2 shrink-0 ps-2">
                           <span className="tabular-nums font-bold">{fmt(inp.value)} {inp.unit}</span>
                           <Badge className={`text-[10px] ${SOURCE_LABELS[inp.sourceClass]?.color || ''}`}>
                             {SOURCE_LABELS[inp.sourceClass]?.label || inp.sourceClass}

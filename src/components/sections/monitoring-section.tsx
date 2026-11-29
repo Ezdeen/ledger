@@ -382,7 +382,7 @@ export function MonitoringSection() {
               disabled={runningComparison}
               className="shrink-0"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ml-1.5 ${runningComparison ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${runningComparison ? 'animate-spin' : ''}`} />
               {runningComparison ? 'جارٍ التشغيل...' : 'تشغيل المقارنة الآن'}
             </Button>
           </div>

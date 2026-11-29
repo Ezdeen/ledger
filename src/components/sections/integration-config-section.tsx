@@ -337,7 +337,7 @@ export function IntegrationConfigSection() {
               </div>
             </div>
             <Button variant="secondary" onClick={openCreate} className="bg-white text-violet-700 hover:bg-white/90">
-              <Plus className="h-4 w-4 ml-1" />
+              <Plus className="h-4 w-4 me-1" />
               إضافة تكامل
             </Button>
           </div>
@@ -356,7 +356,7 @@ export function IntegrationConfigSection() {
               <Plug className="h-12 w-12 text-muted-foreground/50 mb-3" />
               <p className="text-muted-foreground mb-4">لا توجد تكاملات مُعدّة بعد</p>
               <Button onClick={openCreate}>
-                <Plus className="h-4 w-4 ml-1" />
+                <Plus className="h-4 w-4 me-1" />
                 إضافة أول تكامل
               </Button>
             </div>
@@ -412,7 +412,7 @@ export function IntegrationConfigSection() {
                         {c.lastTestedAt ? (
                           <div>
                             <Badge variant="outline" className={`text-[9px] ${c.lastTestResult === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                              {c.lastTestResult === 'success' ? <CheckCircle2 className="h-2.5 w-2.5 ml-1" /> : <XCircle className="h-2.5 w-2.5 ml-1" />}
+                              {c.lastTestResult === 'success' ? <CheckCircle2 className="h-2.5 w-2.5 me-1" /> : <XCircle className="h-2.5 w-2.5 me-1" />}
                               {c.lastTestResult === 'success' ? 'ناجح' : 'فشل'}
                             </Badge>
                             <p className="text-[9px] text-muted-foreground mt-0.5">
@@ -531,7 +531,7 @@ export function IntegrationConfigSection() {
                     <Lock className="h-3 w-3" />
                     {currentTemplate.secretLabel}
                     {editingConfig?.hasSecret && !formSecret && (
-                      <span className="text-[10px] text-amber-600 mr-1">(اترك فارغًا للاحتفاظ بالسر الحالي)</span>
+                      <span className="text-[10px] text-amber-600 ms-1">(اترك فارغًا للاحتفاظ بالسر الحالي)</span>
                     )}
                   </Label>
                   <div className="relative">
@@ -540,7 +540,7 @@ export function IntegrationConfigSection() {
                       value={formSecret}
                       onChange={(e) => setFormSecret(e.target.value)}
                       placeholder={currentTemplate.secretPlaceholder}
-                      className="pr-9 pl-9"
+                      className="ps-9 pe-9"
                       dir="ltr"
                     />
                     <button
@@ -573,7 +573,7 @@ export function IntegrationConfigSection() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)} disabled={submitting}>إلغاء</Button>
             <Button onClick={handleSubmit} disabled={submitting}>
-              {submitting ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <Plus className="h-4 w-4 ml-1" />}
+              {submitting ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Plus className="h-4 w-4 me-1" />}
               {editingConfig ? 'حفظ التعديلات' : 'إضافة'}
             </Button>
           </DialogFooter>
@@ -596,7 +596,7 @@ export function IntegrationConfigSection() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={submitting}>إلغاء</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} disabled={submitting} className="bg-red-600 hover:bg-red-700">
-              {submitting ? <Loader2 className="h-4 w-4 ml-1 animate-spin" /> : <Trash2 className="h-4 w-4 ml-1" />}
+              {submitting ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Trash2 className="h-4 w-4 me-1" />}
               نعم، احذف
             </AlertDialogAction>
           </AlertDialogFooter>

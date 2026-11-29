@@ -193,7 +193,7 @@ export function ProjectFundersManager({ projectId, projectCurrency }: { projectI
 
       {loading ? (
         <div className="flex items-center justify-center py-6 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري التحميل...
+          <Loader2 className="h-4 w-4 animate-spin me-2" /> جاري التحميل...
         </div>
       ) : funders.length === 0 && !showAddForm ? (
         <p className="text-xs text-muted-foreground py-2">لا يوجد ممولون مسجَّلون بعد لهذا المشروع.</p>
@@ -322,7 +322,7 @@ export function ProjectFundersManager({ projectId, projectCurrency }: { projectI
 
           <div className="flex items-center gap-2 pt-1">
             <Button type="button" size="sm" onClick={handleAdd} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-1" /> : <Plus className="h-3.5 w-3.5 ml-1" />}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1" /> : <Plus className="h-3.5 w-3.5 me-1" />}
               إضافة الممول
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={resetForm} disabled={saving}>
@@ -332,7 +332,7 @@ export function ProjectFundersManager({ projectId, projectCurrency }: { projectI
         </div>
       ) : (
         <Button type="button" variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
-          <Plus className="h-3.5 w-3.5 ml-1" />
+          <Plus className="h-3.5 w-3.5 me-1" />
           إضافة جهة ممولة
         </Button>
       )}

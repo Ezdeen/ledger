@@ -224,7 +224,7 @@ export function ProjectsSection() {
             placeholder="بحث بالاسم، الرمز، السيريال، أو الممول..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pr-9"
+            className="ps-9"
           />
         </div>
         <div className="flex items-center gap-1.5 bg-muted/40 rounded-lg p-1">
@@ -247,7 +247,7 @@ export function ProjectsSection() {
         </div>
         {canCreateProject && (
           <Button className="bg-primary" onClick={handleNew}>
-            <Plus className="h-4 w-4 ml-1" />
+            <Plus className="h-4 w-4 me-1" />
             مشروع جديد
           </Button>
         )}
@@ -292,7 +292,7 @@ export function ProjectsSection() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => handleEdit(p)}>
-                          <Pencil className="h-3.5 w-3.5 ml-2" />
+                          <Pencil className="h-3.5 w-3.5 me-2" />
                           تعديل
                         </DropdownMenuItem>
 
@@ -300,35 +300,35 @@ export function ProjectsSection() {
 
                         {p.status !== 'active' && p.status !== 'decommissioned' && (
                           <DropdownMenuItem onClick={() => handleCommission(p)} className="text-emerald-700 focus:text-emerald-800 focus:bg-emerald-50 dark:focus:bg-emerald-950/30">
-                            <PlayCircle className="h-3.5 w-3.5 ml-2" />
+                            <PlayCircle className="h-3.5 w-3.5 me-2" />
                             تشغيل رسمي
                           </DropdownMenuItem>
                         )}
 
                         {p.status === 'draft' && (
                           <DropdownMenuItem onClick={() => handleSubmitForReview(p)}>
-                            <Send className="h-3.5 w-3.5 ml-2" />
+                            <Send className="h-3.5 w-3.5 me-2" />
                             إرسال للمراجعة
                           </DropdownMenuItem>
                         )}
 
                         {p.status === 'active' && (
                           <DropdownMenuItem onClick={() => handleSuspend(p)} className="text-amber-700 focus:text-amber-800 focus:bg-amber-50 dark:focus:bg-amber-950/30">
-                            <PauseCircle className="h-3.5 w-3.5 ml-2" />
+                            <PauseCircle className="h-3.5 w-3.5 me-2" />
                             تعليق
                           </DropdownMenuItem>
                         )}
 
                         {(p.status === 'active' || p.status === 'suspended') && (
                           <DropdownMenuItem onClick={() => handleDecommission(p)} className="text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950">
-                            <Power className="h-3.5 w-3.5 ml-2" />
+                            <Power className="h-3.5 w-3.5 me-2" />
                             تقاعد نهائي
                           </DropdownMenuItem>
                         )}
 
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleDeleteClick(p)} className="text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950">
-                          <Trash2 className="h-3.5 w-3.5 ml-2" />
+                          <Trash2 className="h-3.5 w-3.5 me-2" />
                           حذف
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -451,9 +451,9 @@ export function ProjectsSection() {
                     disabled={actionLoadingId === p.id}
                   >
                     {actionLoadingId === p.id ? (
-                      <Loader2 className="h-3.5 w-3.5 ml-1 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
                     ) : (
-                      <PlayCircle className="h-3.5 w-3.5 ml-1" />
+                      <PlayCircle className="h-3.5 w-3.5 me-1" />
                     )}
                     تشغيل رسمي
                   </Button>
@@ -471,7 +471,7 @@ export function ProjectsSection() {
             <p className="text-muted-foreground mb-4">لا توجد مشاريع مطابقة</p>
             {canCreateProject && (
               <Button onClick={handleNew} className="bg-primary">
-                <Plus className="h-4 w-4 ml-1" />
+                <Plus className="h-4 w-4 me-1" />
                 إنشاء أول مشروع
               </Button>
             )}

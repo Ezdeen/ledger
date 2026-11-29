@@ -138,12 +138,12 @@ export function AttestationsSection() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b text-muted-foreground">
-                    <th className="text-right py-2 px-2 font-medium">المشروع</th>
-                    <th className="text-right py-2 px-2 font-medium">الترتيب</th>
-                    <th className="text-right py-2 px-2 font-medium">الوقت</th>
-                    <th className="text-right py-2 px-2 font-medium">الهاش</th>
-                    <th className="text-right py-2 px-2 font-medium">رقم المعاملة (Hedera)</th>
-                    <th className="text-right py-2 px-2 font-medium">الحالة</th>
+                    <th className="text-end py-2 px-2 font-medium">المشروع</th>
+                    <th className="text-end py-2 px-2 font-medium">الترتيب</th>
+                    <th className="text-end py-2 px-2 font-medium">الوقت</th>
+                    <th className="text-end py-2 px-2 font-medium">الهاش</th>
+                    <th className="text-end py-2 px-2 font-medium">رقم المعاملة (Hedera)</th>
+                    <th className="text-end py-2 px-2 font-medium">الحالة</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -151,7 +151,7 @@ export function AttestationsSection() {
                     <tr key={r.readingId} className="border-b hover:bg-muted/30 transition-colors">
                       <td className="py-2 px-2">
                         <span className="font-medium">{r.projectName}</span>
-                        <span className="text-muted-foreground mr-1">({r.projectCode})</span>
+                        <span className="text-muted-foreground ms-1">({r.projectCode})</span>
                       </td>
                       <td className="py-2 px-2 tabular-nums">{r.sequence}</td>
                       <td className="py-2 px-2 whitespace-nowrap">

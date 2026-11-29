@@ -6,6 +6,8 @@
 // مبدأ الصدق: كل رقم يحمل "أساسه": مقيس / محسوب بمنهجية / مُسجَّل / تقديري. وأي افتراض مؤثر
 // يُذكر صراحةً في قسم الافتراضات بدل إخفائه أو عرضه كأنه قياس.
 
+import { pick, type Locale } from './i18n'
+
 export type Basis = 'measured' | 'calculated' | 'recorded' | 'estimate'
 
 export const BASIS_LABEL_AR: Record<Basis, string> = {
@@ -14,6 +16,15 @@ export const BASIS_LABEL_AR: Record<Basis, string> = {
   recorded: 'مُسجَّل',
   estimate: 'تقديري',
 }
+
+export const BASIS_LABEL_EN: Record<Basis, string> = {
+  measured: 'Measured',
+  calculated: 'Calculated (methodology)',
+  recorded: 'Recorded',
+  estimate: 'Estimated',
+}
+
+export const basisLabel = (basis: Basis, lang: Locale = 'ar') => (lang === 'en' ? BASIS_LABEL_EN : BASIS_LABEL_AR)[basis]
 
 // افتراضات الوفر المالي — مصدر واحد للحساب والإفصاح عنه (لا يوجد قياس فعلي لتقسيم الاستهلاك/التصدير)
 export const ASSUMED_SELF_CONSUMPTION_SHARE = 0.7
@@ -135,22 +146,31 @@ export interface BankSummaryInput {
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-const TYPE_LABEL: Record<ProjectKind, string> = {
-  energy: 'طاقة شمسية',
-  afforestation: 'تشجير واستعادة بيئية',
-  irrigation: 'ري ذكي',
+const TYPE_LABEL: Record<Locale, Record<ProjectKind, string>> = {
+  ar: { energy: 'طاقة شمسية', afforestation: 'تشجير واستعادة بيئية', irrigation: 'ري ذكي' },
+  en: { energy: 'Solar energy', afforestation: 'Afforestation & ecological restoration', irrigation: 'Smart irrigation' },
 }
 
-const SDGS: Record<ProjectKind, string[]> = {
-  energy: ['SDG 7 — طاقة نظيفة وبأسعار معقولة', 'SDG 13 — العمل المناخي'],
-  irrigation: ['SDG 6 — المياه النظيفة', 'SDG 13 — العمل المناخي'],
-  afforestation: ['SDG 13 — العمل المناخي', 'SDG 15 — الحياة في البر'],
+const SDGS: Record<Locale, Record<ProjectKind, string[]>> = {
+  ar: {
+    energy: ['SDG 7 — طاقة نظيفة وبأسعار معقولة', 'SDG 13 — العمل المناخي'],
+    irrigation: ['SDG 6 — المياه النظيفة', 'SDG 13 — العمل المناخي'],
+    afforestation: ['SDG 13 — العمل المناخي', 'SDG 15 — الحياة في البر'],
+  },
+  en: {
+    energy: ['SDG 7 — Affordable and clean energy', 'SDG 13 — Climate action'],
+    irrigation: ['SDG 6 — Clean water and sanitation', 'SDG 13 — Climate action'],
+    afforestation: ['SDG 13 — Climate action', 'SDG 15 — Life on land'],
+  },
 }
 
 export const CONFIDENCE_RULE_AR =
   'عالية: ≥95% قراءات صالحة و≥90% تغطية أيام وبلا عدم تطابق بصمات • متوسطة: ≥85% و≥75% • دون ذلك: منخفضة.'
+export const CONFIDENCE_RULE_EN =
+  'High: ≥95% valid readings, ≥90% day coverage and no hash mismatches • Medium: ≥85% and ≥75% • Otherwise: Low.'
 
-export function buildBankSummary(i: BankSummaryInput): BankSummary {
+export function buildBankSummary(i: BankSummaryInput, lang: Locale = 'ar'): BankSummary {
+  const t = (ar: string, en: string) => pick(lang, ar, en)
   const periodMs = i.period.end.getTime() - i.period.start.getTime()
   const periodDays = Math.max(1, Math.round(periodMs / 86_400_000))
   const capacity = i.project.capacityKwp && i.project.capacityKwp > 0 ? i.project.capacityKwp : null
@@ -159,23 +179,23 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
   // ---- المؤشرات الرئيسية ----
   const headline: HeadlineItem[] = []
   if (i.kind === 'energy') {
-    headline.push({ key: 'energy', label: 'الطاقة المُنتَجة', value: r2(i.energy.totalEnergyKwh), unit: 'kWh', basis: 'measured' })
+    headline.push({ key: 'energy', label: t('الطاقة المُنتَجة', 'Energy generated'), value: r2(i.energy.totalEnergyKwh), unit: 'kWh', basis: 'measured' })
     if (capacity) {
-      headline.push({ key: 'yield', label: 'العائد النوعي', value: r2(i.energy.specificYield), unit: 'kWh/kWp', basis: 'measured' })
+      headline.push({ key: 'yield', label: t('العائد النوعي', 'Specific yield'), value: r2(i.energy.specificYield), unit: 'kWh/kWp', basis: 'measured' })
       const cf = (i.energy.totalEnergyKwh / (capacity * periodDays * 24)) * 100
-      headline.push({ key: 'capacityFactor', label: 'عامل السعة', value: r2(cf), unit: '%', basis: 'measured' })
+      headline.push({ key: 'capacityFactor', label: t('عامل السعة', 'Capacity factor'), value: r2(cf), unit: '%', basis: 'measured' })
     }
-    headline.push({ key: 'co2', label: 'الانبعاثات المتجنَّبة', value: r2(i.energy.avoidedCo2Tons), unit: 'طن CO₂e', basis: 'calculated' })
-    headline.push({ key: 'savings', label: 'الوفر المالي', value: r2(i.energy.savings), unit: i.project.currency, basis: 'estimate' })
+    headline.push({ key: 'co2', label: t('الانبعاثات المتجنَّبة', 'Avoided emissions'), value: r2(i.energy.avoidedCo2Tons), unit: t('طن CO₂e', 'tCO₂e'), basis: 'calculated' })
+    headline.push({ key: 'savings', label: t('الوفر المالي', 'Financial savings'), value: r2(i.energy.savings), unit: i.project.currency, basis: 'estimate' })
   } else if (i.kind === 'afforestation') {
-    headline.push({ key: 'trees', label: 'أشجار مزروعة', value: i.project.treeCount || 0, unit: 'شجرة', basis: 'recorded' })
+    headline.push({ key: 'trees', label: t('أشجار مزروعة', 'Trees planted'), value: i.project.treeCount || 0, unit: t('شجرة', 'trees'), basis: 'recorded' })
     const ha = (i.project.plantedAreaM2 || 0) / 10_000
-    if (ha > 0) headline.push({ key: 'area', label: 'مساحة مُستعادة', value: r2(ha), unit: 'هكتار', basis: 'recorded' })
-    headline.push({ key: 'seq', label: 'إزالة الكربون المقدّرة', value: r2(i.afforestation?.estimatedSequestrationTons ?? 0), unit: 'طن CO₂e', basis: 'estimate' })
+    if (ha > 0) headline.push({ key: 'area', label: t('مساحة مُستعادة', 'Area restored'), value: r2(ha), unit: t('هكتار', 'ha'), basis: 'recorded' })
+    headline.push({ key: 'seq', label: t('إزالة الكربون المقدّرة', 'Estimated carbon removal'), value: r2(i.afforestation?.estimatedSequestrationTons ?? 0), unit: t('طن CO₂e', 'tCO₂e'), basis: 'estimate' })
   } else {
-    headline.push({ key: 'waterUsed', label: 'مياه الري المستخدمة', value: r2(i.irrigation?.waterUsedM3 ?? 0), unit: 'م³', basis: 'measured' })
-    headline.push({ key: 'waterSaved', label: 'مياه موفَّرة', value: r2(i.irrigation?.waterSavedM3 ?? 0), unit: 'م³', basis: 'calculated' })
-    headline.push({ key: 'waterPct', label: 'نسبة التوفير', value: r2(i.irrigation?.waterSavedPct ?? 0), unit: '%', basis: 'calculated' })
+    headline.push({ key: 'waterUsed', label: t('مياه الري المستخدمة', 'Irrigation water used'), value: r2(i.irrigation?.waterUsedM3 ?? 0), unit: t('م³', 'm³'), basis: 'measured' })
+    headline.push({ key: 'waterSaved', label: t('مياه موفَّرة', 'Water saved'), value: r2(i.irrigation?.waterSavedM3 ?? 0), unit: t('م³', 'm³'), basis: 'calculated' })
+    headline.push({ key: 'waterPct', label: t('نسبة التوفير', 'Savings rate'), value: r2(i.irrigation?.waterSavedPct ?? 0), unit: '%', basis: 'calculated' })
   }
 
   // ---- مستوى الثقة بالبيانات (سطر واحد) ----
@@ -188,12 +208,12 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
   }
   const oneLine =
     q.totalReadings === 0
-      ? 'لا توجد قراءات في هذه الفترة.'
+      ? t('لا توجد قراءات في هذه الفترة.', 'No readings in this period.')
       : [
-          `${validPct.toFixed(1)}% من القراءات صالحة`,
-          `بيانات في ${q.daysWithData} من ${periodDays} يومًا`,
-          `${q.onChainVerifiedPct.toFixed(0)}% موثّقة على Hedera`,
-          q.hashMismatches === 0 ? 'لا عدم تطابق في البصمات' : `${q.hashMismatches} عدم تطابق في البصمات`,
+          t(`${validPct.toFixed(1)}% من القراءات صالحة`, `${validPct.toFixed(1)}% of readings are valid`),
+          t(`بيانات في ${q.daysWithData} من ${periodDays} يومًا`, `data on ${q.daysWithData} of ${periodDays} days`),
+          t(`${q.onChainVerifiedPct.toFixed(0)}% موثّقة على Hedera`, `${q.onChainVerifiedPct.toFixed(0)}% attested on Hedera`),
+          q.hashMismatches === 0 ? t('لا عدم تطابق في البصمات', 'no hash mismatches') : t(`${q.hashMismatches} عدم تطابق في البصمات`, `${q.hashMismatches} hash mismatch(es)`),
         ].join(' • ')
 
   // ---- التمويل (من بيانات الممولين المسجّلة فقط) ----
@@ -208,7 +228,7 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
       fundedAmount,
       fundedPct: projectValue && fundedAmount ? r2((fundedAmount / projectValue) * 100) : null,
       funders: i.funders.map((f) => ({
-        name: f.funderNameAr || f.funderName,
+        name: lang === 'ar' ? f.funderNameAr || f.funderName : f.funderName || f.funderNameAr || '',
         amount: f.fundingAmount ?? null,
         sharePct: f.attributionSharePct,
         attributedTons: f.attributableCo2AvoidedTons,
@@ -222,31 +242,36 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
   const assumptions: string[] = []
   if (i.kind === 'energy') {
     assumptions.push(
-      `الوفر المالي تقدير: يفترض ${Math.round(ASSUMED_SELF_CONSUMPTION_SHARE * 100)}% استهلاكًا ذاتيًا بتعرفة ${i.project.tariffRetail} و${Math.round((1 - ASSUMED_SELF_CONSUMPTION_SHARE) * 100)}% تصديرًا بتعرفة ${i.project.tariffFeedIn} (${i.project.currency}/kWh)` +
-        (i.project.hasOwnTariffs ? '.' : ' — تعرفتان افتراضيتان للمنصة لعدم تسجيل تعرفة للمشروع.'),
+      t(
+        `الوفر المالي تقدير: يفترض ${Math.round(ASSUMED_SELF_CONSUMPTION_SHARE * 100)}% استهلاكًا ذاتيًا بتعرفة ${i.project.tariffRetail} و${Math.round((1 - ASSUMED_SELF_CONSUMPTION_SHARE) * 100)}% تصديرًا بتعرفة ${i.project.tariffFeedIn} (${i.project.currency}/kWh)`,
+        `Financial savings are an estimate: assumes ${Math.round(ASSUMED_SELF_CONSUMPTION_SHARE * 100)}% self-consumption at a tariff of ${i.project.tariffRetail} and ${Math.round((1 - ASSUMED_SELF_CONSUMPTION_SHARE) * 100)}% export at ${i.project.tariffFeedIn} (${i.project.currency}/kWh)`,
+      ) +
+        (i.project.hasOwnTariffs
+          ? '.'
+          : t(' — تعرفتان افتراضيتان للمنصة لعدم تسجيل تعرفة للمشروع.', ' — platform default tariffs, as no tariff is recorded for the project.')),
     )
     if (!i.energy.gridFactorIsCombinedMargin) {
-      assumptions.push('الأثر الكربوني محسوب بمعامل الشبكة المتوسط للإفصاح المؤسسي؛ يُرقَّى إلى Combined Margin عند توفر بيانات OM/BM والتحقق المستقل.')
+      assumptions.push(t('الأثر الكربوني محسوب بمعامل الشبكة المتوسط للإفصاح المؤسسي؛ يُرقَّى إلى Combined Margin عند توفر بيانات OM/BM والتحقق المستقل.', 'Carbon impact uses the average grid factor for corporate disclosure; it is upgraded to Combined Margin once OM/BM data and independent verification are available.'))
     }
     assumptions.push(
       i.energy.meterToNetFactor === 1
-        ? 'العدّاد عند العاكس (إنتاج إجمالي)؛ لم يُخصم فقد الكابلات والمحوّل، فقد يكون الأثر مبالغًا فيه قليلًا.'
-        : `صافي الكهرباء = قراءة العدّاد × ${i.energy.meterToNetFactor} (خصم الفقد).`,
+        ? t('العدّاد عند العاكس (إنتاج إجمالي)؛ لم يُخصم فقد الكابلات والمحوّل، فقد يكون الأثر مبالغًا فيه قليلًا.', 'The meter sits at the inverter (gross output); cable and transformer losses are not deducted, so the impact may be slightly overstated.')
+        : t(`صافي الكهرباء = قراءة العدّاد × ${i.energy.meterToNetFactor} (خصم الفقد).`, `Net electricity = meter reading × ${i.energy.meterToNetFactor} (loss deduction).`),
     )
   }
   if (i.kind === 'afforestation') {
-    assumptions.push('إزالة الكربون تقدير بمعدل امتصاص سنوي لكل شجرة ونسبة بقاء مستهدفة، وليست مقيسة حقليًا.')
-    if (i.afforestation?.survivalIsDefault) assumptions.push('نسبة البقاء افتراضية (85%) لعدم تسجيل نسبة للمشروع.')
+    assumptions.push(t('إزالة الكربون تقدير بمعدل امتصاص سنوي لكل شجرة ونسبة بقاء مستهدفة، وليست مقيسة حقليًا.', 'Carbon removal is an estimate based on an annual per-tree uptake rate and a target survival rate; it is not measured in the field.'))
+    if (i.afforestation?.survivalIsDefault) assumptions.push(t('نسبة البقاء افتراضية (85%) لعدم تسجيل نسبة للمشروع.', 'The survival rate is a default (85%) because none is recorded for the project.'))
   }
   const missingDays = periodDays - q.daysWithData
   if (q.totalReadings > 0 && missingDays > 0) {
-    assumptions.push(`${missingDays} يومًا بلا قراءات صالحة؛ الأرقام المعروضة لا تشملها.`)
+    assumptions.push(t(`${missingDays} يومًا بلا قراءات صالحة؛ الأرقام المعروضة لا تشملها.`, `${missingDays} day(s) without valid readings; the figures shown do not include them.`))
   }
   if (q.suspect + q.rejected > 0) {
-    assumptions.push(`استُبعدت ${q.suspect + q.rejected} قراءة (مشبوهة/مرفوضة) من كل الحسابات.`)
+    assumptions.push(t(`استُبعدت ${q.suspect + q.rejected} قراءة (مشبوهة/مرفوضة) من كل الحسابات.`, `${q.suspect + q.rejected} reading(s) (suspect/rejected) were excluded from all calculations.`))
   }
 
-  const location = [i.project.city, i.project.country].filter(Boolean).join('، ')
+  const location = [i.project.city, i.project.country].filter(Boolean).join(t('، ', ', '))
   const commissioned = i.project.commissionedAt ? new Date(i.project.commissionedAt).toISOString() : null
 
   return {
@@ -255,7 +280,7 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
       name: i.project.name,
       code: i.project.code,
       location,
-      typeLabel: TYPE_LABEL[i.kind],
+      typeLabel: TYPE_LABEL[lang][i.kind],
       capacityKwp: capacity,
       commissionedAt: commissioned,
       sponsor: i.project.sponsorName || null,
@@ -278,10 +303,10 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
       onChainVerifiedPct: r2(q.onChainVerifiedPct),
       confirmedBatches: q.confirmedBatches,
       oneLine,
-      rule: CONFIDENCE_RULE_AR,
+      rule: lang === 'en' ? CONFIDENCE_RULE_EN : CONFIDENCE_RULE_AR,
     },
     financing,
-    sdgs: SDGS[i.kind],
+    sdgs: SDGS[lang][i.kind],
     assumptions,
   }
 }
@@ -291,49 +316,53 @@ export function buildBankSummary(i: BankSummaryInput): BankSummary {
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 
-const LEVEL_AR: Record<ConfidenceLevel, string> = { high: 'ثقة عالية بالبيانات', medium: 'ثقة متوسطة بالبيانات', low: 'ثقة منخفضة بالبيانات' }
+const LEVEL_LABEL: Record<Locale, Record<ConfidenceLevel, string>> = {
+  ar: { high: 'ثقة عالية بالبيانات', medium: 'ثقة متوسطة بالبيانات', low: 'ثقة منخفضة بالبيانات' },
+  en: { high: 'High data confidence', medium: 'Medium data confidence', low: 'Low data confidence' },
+}
 
-export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string) => string): string {
+export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string) => string, lang: Locale = 'ar'): string {
+  const t = (ar: string, en: string) => pick(lang, ar, en)
   const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
   const a = b.asset
   const fin = b.financing
 
   const assetRows = [
-    ['المشروع', `${esc(a.name)} (${esc(a.code)})`],
-    ['النوع', esc(a.typeLabel)],
-    ['الموقع', esc(a.location) || '—'],
-    ...(a.capacityKwp ? [['القدرة المركّبة', `${num(a.capacityKwp)} kWp`]] : []),
-    ['تاريخ التشغيل', a.commissionedAt ? esc(fmtDate(a.commissionedAt)) : '—'],
-    ['الأجهزة المربوطة', String(a.devicesCount)],
-    ['فترة التقرير', `${esc(fmtDate(a.periodStart))} — ${esc(fmtDate(a.periodEnd))} (${a.periodDays} يومًا)`],
+    [t('المشروع', 'Project'), `${esc(a.name)} (${esc(a.code)})`],
+    [t('النوع', 'Type'), esc(a.typeLabel)],
+    [t('الموقع', 'Location'), esc(a.location) || '—'],
+    ...(a.capacityKwp ? [[t('القدرة المركّبة', 'Installed capacity'), `${num(a.capacityKwp)} kWp`]] : []),
+    [t('تاريخ التشغيل', 'Commissioning date'), a.commissionedAt ? esc(fmtDate(a.commissionedAt)) : '—'],
+    [t('الأجهزة المربوطة', 'Connected devices'), String(a.devicesCount)],
+    [t('فترة التقرير', 'Reporting period'), `${esc(fmtDate(a.periodStart))} — ${esc(fmtDate(a.periodEnd))} (${a.periodDays} ${t('يومًا', 'days')})`],
   ]
     .map(([l, v]) => `<div class="bs-row"><span>${l}</span><b>${v}</b></div>`)
     .join('')
 
   const finRows = fin
     ? [
-        ...(fin.projectValue ? [['قيمة المشروع', `${num(fin.projectValue)} ${esc(fin.currency)}`]] : []),
-        ...(fin.fundedAmount ? [['مبلغ التمويل', `${num(fin.fundedAmount)} ${esc(fin.currency)}${fin.fundedPct ? ` (${fin.fundedPct}%)` : ''}`]] : []),
-        ...fin.funders.map((f) => [esc(f.name), `نصيبه من الأثر ${f.sharePct}% ≈ ${num(f.attributedTons)} طن CO₂e`]),
-        ...(fin.annualisedSavings ? [['الوفر السنوي المتوقع (تقديري)', `${num(fin.annualisedSavings)} ${esc(fin.currency)}`]] : []),
-        ...(fin.simplePaybackYears ? [['فترة الاسترداد البسيطة (تقديرية)', `${fin.simplePaybackYears} سنة`]] : []),
+        ...(fin.projectValue ? [[t('قيمة المشروع', 'Project value'), `${num(fin.projectValue)} ${esc(fin.currency)}`]] : []),
+        ...(fin.fundedAmount ? [[t('مبلغ التمويل', 'Funding amount'), `${num(fin.fundedAmount)} ${esc(fin.currency)}${fin.fundedPct ? ` (${fin.fundedPct}%)` : ''}`]] : []),
+        ...fin.funders.map((f) => [esc(f.name), t(`نصيبه من الأثر ${f.sharePct}% ≈ ${num(f.attributedTons)} طن CO₂e`, `Share of impact ${f.sharePct}% ≈ ${num(f.attributedTons)} tCO₂e`)]),
+        ...(fin.annualisedSavings ? [[t('الوفر السنوي المتوقع (تقديري)', 'Expected annual savings (estimate)'), `${num(fin.annualisedSavings)} ${esc(fin.currency)}`]] : []),
+        ...(fin.simplePaybackYears ? [[t('فترة الاسترداد البسيطة (تقديرية)', 'Simple payback (estimate)'), `${fin.simplePaybackYears} ${t('سنة', 'years')}`]] : []),
       ]
         .map(([l, v]) => `<div class="bs-row"><span>${l}</span><b>${v}</b></div>`)
         .join('')
-    : '<div class="bs-row"><span>التمويل</span><b>لم تُسجَّل بيانات ممولين لهذا المشروع</b></div>'
+    : `<div class="bs-row"><span>${t('التمويل', 'Financing')}</span><b>${t('لم تُسجَّل بيانات ممولين لهذا المشروع', 'No funder data recorded for this project')}</b></div>`
 
   const kpis = b.headline
     .map(
-      (h) => `<div class="bs-kpi"><div class="bs-kl">${esc(h.label)}</div><div class="bs-kv">${num(h.value)}</div><div class="bs-ku">${esc(h.unit)}</div><div class="bs-chip bs-${h.basis}">${BASIS_LABEL_AR[h.basis]}</div></div>`,
+      (h) => `<div class="bs-kpi"><div class="bs-kl">${esc(h.label)}</div><div class="bs-kv">${num(h.value)}</div><div class="bs-ku">${esc(h.unit)}</div><div class="bs-chip bs-${h.basis}">${basisLabel(h.basis, lang)}</div></div>`,
     )
     .join('')
 
   const im = b.impact
   const impactHtml = `
-    ${im.equivalents ? `<p>يعادل زراعة نحو <b>${num(im.equivalents.trees)}</b> شجرة، أو تجنّب نحو <b>${num(im.equivalents.carKm)}</b> كم قيادة بسيارة.</p>` : ''}
+    ${im.equivalents ? `<p>${lang === 'en' ? `Equivalent to planting about <b>${num(im.equivalents.trees)}</b> trees, or avoiding about <b>${num(im.equivalents.carKm)}</b> km of car driving.` : `يعادل زراعة نحو <b>${num(im.equivalents.trees)}</b> شجرة، أو تجنّب نحو <b>${num(im.equivalents.carKm)}</b> كم قيادة بسيارة.`}</p>` : ''}
     <p class="bs-muted">${esc(im.howCalculated)}</p>
-    ${im.gridFactor ? `<p class="bs-muted">معامل الشبكة: ${im.gridFactor.kgCo2PerKwh} كغ CO₂/kWh — ${esc(im.gridFactor.basis)} — المصدر: ${esc(im.gridFactor.source)} (${esc(im.gridFactor.version)})</p>` : ''}
-    ${im.reference ? `<p class="bs-muted">المرجع: ${esc(im.reference.name)} — Guardian (${esc(im.reference.guardianPolicy)})</p>` : ''}`
+    ${im.gridFactor ? `<p class="bs-muted">${t('معامل الشبكة', 'Grid factor')}: ${im.gridFactor.kgCo2PerKwh} ${t('كغ', 'kg')} CO₂/kWh — ${esc(im.gridFactor.basis)} — ${t('المصدر', 'Source')}: ${esc(im.gridFactor.source)} (${esc(im.gridFactor.version)})</p>` : ''}
+    ${im.reference ? `<p class="bs-muted">${t('المرجع', 'Reference')}: ${esc(im.reference.name)} — Guardian (${esc(im.reference.guardianPolicy)})</p>` : ''}`
 
   return `
 <div class="bs">
@@ -356,19 +385,19 @@ export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string
   .bs-conf { border-radius:8px; padding:8px 12px; font-size:10.5px; margin-bottom:10px; border:1px solid; }
   .bs-conf b { font-size:11.5px; } .bs-conf small { display:block; color:#64748b; font-size:9px; margin-top:3px; }
   .bs-conf-high { background:#f0fdf4; border-color:#86efac; } .bs-conf-medium { background:#fffbeb; border-color:#fcd34d; } .bs-conf-low { background:#fef2f2; border-color:#fca5a5; }
-  .bs-sdg span { display:inline-block; font-size:9.5px; background:#ecfeff; color:#155e75; border:1px solid #a5f3fc; border-radius:10px; padding:2px 9px; margin-left:5px; }
-  .bs-assump { font-size:9.5px; color:#475569; margin:8px 0 0; padding-right:16px; } .bs-assump li { margin:2px 0; }
+  .bs-sdg span { display:inline-block; font-size:9.5px; background:#ecfeff; color:#155e75; border:1px solid #a5f3fc; border-radius:10px; padding:2px 9px; margin-inline-end:5px; }
+  .bs-assump { font-size:9.5px; color:#475569; margin:8px 0 0; padding-inline-start:16px; } .bs-assump li { margin:2px 0; }
 </style>
-<h2>ملخص لضابط التمويل الأخضر</h2>
+<h2>${t('ملخص لضابط التمويل الأخضر', 'Green Finance Officer Summary')}</h2>
 <div class="bs-two">
-  <div class="bs-box"><h3>الأصل المموَّل</h3>${assetRows}</div>
-  <div class="bs-box"><h3>التمويل</h3>${finRows}</div>
+  <div class="bs-box"><h3>${t('الأصل المموَّل', 'Financed asset')}</h3>${assetRows}</div>
+  <div class="bs-box"><h3>${t('التمويل', 'Financing')}</h3>${finRows}</div>
 </div>
 <div class="bs-kpis">${kpis}</div>
-<div class="bs-impact"><b>الأثر البيئي</b>${impactHtml}</div>
-<div class="bs-conf bs-conf-${b.confidence.level}"><b>${LEVEL_AR[b.confidence.level]}</b> — ${esc(b.confidence.oneLine)}<small>${esc(b.confidence.rule)}</small></div>
+<div class="bs-impact"><b>${t('الأثر البيئي', 'Environmental impact')}</b>${impactHtml}</div>
+<div class="bs-conf bs-conf-${b.confidence.level}"><b>${LEVEL_LABEL[lang][b.confidence.level]}</b> — ${esc(b.confidence.oneLine)}<small>${esc(b.confidence.rule)}</small></div>
 <div class="bs-sdg">${b.sdgs.map((s) => `<span>${esc(s)}</span>`).join('')}</div>
-${b.assumptions.length > 0 ? `<ul class="bs-assump"><b>افتراضات وقيود:</b>${b.assumptions.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+${b.assumptions.length > 0 ? `<ul class="bs-assump"><b>${t('افتراضات وقيود:', 'Assumptions & limitations:')}</b>${b.assumptions.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
 <p class="bs-muted" style="margin:6px 0 0;">${esc(im.purposeNote)}</p>
 </div>`
 }

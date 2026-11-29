@@ -341,7 +341,7 @@ export function ProjectBaselineManager({ project }: { project: BaselineProject }
       {/* بطاقة خط الأساس المعتمد حاليًا */}
       {loading ? (
         <div className="flex items-center justify-center py-6 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري التحميل...
+          <Loader2 className="h-4 w-4 animate-spin me-2" /> جاري التحميل...
         </div>
       ) : current ? (
         <div className="rounded-lg border p-3 space-y-2 bg-muted/30">
@@ -414,7 +414,7 @@ export function ProjectBaselineManager({ project }: { project: BaselineProject }
           </div>
           {!showInvoiceForm && invoices.length < MAX_INVOICES && (
             <Button type="button" variant="outline" size="sm" onClick={openAddInvoice}>
-              <Plus className="h-3.5 w-3.5 ml-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               إضافة فاتورة
             </Button>
           )}
@@ -455,11 +455,11 @@ export function ProjectBaselineManager({ project }: { project: BaselineProject }
             </div>
             <div className="flex items-center gap-2 pt-3">
               <Button type="button" size="sm" onClick={handleSaveInvoice} disabled={savingInvoice}>
-                {savingInvoice ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-1" /> : <Check className="h-3.5 w-3.5 ml-1" />}
+                {savingInvoice ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1" /> : <Check className="h-3.5 w-3.5 me-1" />}
                 {editingInvoiceId ? 'حفظ التعديل' : 'حفظ الفاتورة'}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={closeInvoiceForm} disabled={savingInvoice}>
-                <X className="h-3.5 w-3.5 ml-1" />
+                <X className="h-3.5 w-3.5 me-1" />
                 إلغاء
               </Button>
             </div>
@@ -468,7 +468,7 @@ export function ProjectBaselineManager({ project }: { project: BaselineProject }
 
         {invoicesLoading ? (
           <div className="flex items-center justify-center py-4 text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin ml-2" /> جاري تحميل الفواتير...
+            <Loader2 className="h-3.5 w-3.5 animate-spin me-2" /> جاري تحميل الفواتير...
           </div>
         ) : invoices.length === 0 ? (
           <p className="text-xs text-muted-foreground py-2">لا توجد فواتير مُسجَّلة بعد. أضف فاتورة واحدة على الأقل للبدء.</p>
@@ -635,7 +635,7 @@ export function ProjectBaselineManager({ project }: { project: BaselineProject }
         )}
 
         <Button type="button" size="sm" onClick={handleCalculate} disabled={calculating}>
-          {calculating ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-1" /> : <Plus className="h-3.5 w-3.5 ml-1" />}
+          {calculating ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1" /> : <Plus className="h-3.5 w-3.5 me-1" />}
           احتساب وحفظ خط الأساس
         </Button>
       </div>

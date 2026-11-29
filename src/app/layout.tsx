@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Cairo, Tajawal } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
+import { LocaleProvider } from "@/components/providers/locale-provider";
+import { LOCALE_COOKIE, dirOf, resolveLocale } from "@/lib/i18n";
 
 const cairo = Cairo({
   variable: "--font-cairo",
@@ -39,19 +42,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The language cookie lets the server render the right lang/dir on first paint (no RTL→LTR flash).
+  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning>
       <body
         className={`${cairo.variable} ${tajawal.variable} font-tajawal antialiased bg-background text-foreground`}
       >
-        {children}
-        <Toaster />
-        <SonnerToaster position="top-left" />
+        <LocaleProvider initialLocale={locale}>
+          {children}
+          <Toaster />
+          <SonnerToaster position={locale === "ar" ? "top-left" : "top-right"} />
+        </LocaleProvider>
       </body>
     </html>
   );

@@ -273,7 +273,7 @@ export function SolarCalculatorWidget() {
 
       <Dialog open={gateOpen} onOpenChange={setGateOpen}>
         <DialogContent className={styles.dialog} dir="rtl">
-          <DialogHeader className="space-y-2 text-right">
+          <DialogHeader className="space-y-2 text-end">
             <DialogTitle className={styles.dialogTitle}>أكمل بياناتك لإصدار التقرير الكامل</DialogTitle>
             <DialogDescription className={styles.dialogDescription}>
               تقرير PDF مفصّل يتضمن ختم توثيق dMRV، جاهز لعرضه على البنك أو الجهة الممولة.
@@ -329,7 +329,7 @@ export function SolarCalculatorWidget() {
               disabled={submitting}
               className={styles.dialogSubmitBtn}
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : null}
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
               إصدار التقرير الكامل
             </Button>
           </DialogFooter>
@@ -385,7 +385,7 @@ function FullReportDetails({ result, reportUrl }: { result: SolarCalculatorResul
 
       <Button asChild variant="outline" className={styles.downloadBtn}>
         <a href={reportUrl} target="_blank" rel="noopener noreferrer">
-          <Download className="h-4 w-4 ml-2" /> تحميل التقرير الكامل (PDF)
+          <Download className="h-4 w-4 me-2" /> تحميل التقرير الكامل (PDF)
         </a>
       </Button>
     </div>

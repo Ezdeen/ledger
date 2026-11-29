@@ -136,15 +136,15 @@ export function NotificationsSection() {
             onClick={() => fetchNotifications({ silent: true })}
             disabled={refreshing}
           >
-            <RefreshCw className={`h-4 w-4 ml-1 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 me-1 ${refreshing ? 'animate-spin' : ''}`} />
             تحديث
           </Button>
           {(stats?.unread || 0) > 0 && (
             <Button variant="outline" size="sm" onClick={markAllAsRead} disabled={markingAll}>
               {markingAll ? (
-                <RefreshCw className="h-4 w-4 ml-1 animate-spin" />
+                <RefreshCw className="h-4 w-4 me-1 animate-spin" />
               ) : (
-                <Check className="h-4 w-4 ml-1" />
+                <Check className="h-4 w-4 me-1" />
               )}
               تعليم الكل كمقروء
             </Button>

@@ -81,12 +81,12 @@ export function DeleteProjectDialog({ open, onOpenChange, project, onDeleted }: 
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 ml-1 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1 animate-spin" />
                 جاري الحذف...
               </>
             ) : (
               <>
-                <Trash2 className="h-4 w-4 ml-1" />
+                <Trash2 className="h-4 w-4 me-1" />
                 نعم، احذف المشروع
               </>
             )}

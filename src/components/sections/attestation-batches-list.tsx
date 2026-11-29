@@ -58,7 +58,7 @@ export function AttestationBatchesList() {
                 key={b.id}
                 type="button"
                 onClick={() => { setOpenBatchId(b.id); setDialogOpen(true) }}
-                className="w-full text-right flex items-center justify-between gap-3 p-3 rounded-lg border hover:bg-muted/30 transition-colors"
+                className="w-full text-end flex items-center justify-between gap-3 p-3 rounded-lg border hover:bg-muted/30 transition-colors"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">{b.project?.nameAr || b.project?.name}</p>

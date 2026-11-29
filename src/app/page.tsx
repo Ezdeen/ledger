@@ -26,7 +26,8 @@ import { SettingsSection } from '@/components/sections/settings-section'
 import { DataEntryHome } from '@/components/platform/data-entry-home'
 import { Loader2, Shield } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { appCopy, defaultLocale, type Locale } from '@/lib/i18n'
+import { appCopy, type Locale } from '@/lib/i18n'
+import { useLocale } from '@/components/providers/locale-provider'
 
 const SECTION_META: Record<Section, { title: Record<Locale, string>; subtitle: Record<Locale, string> }> = {
   dashboard: { title: { ar: 'مركز القيادة', en: 'Command Center' }, subtitle: { ar: 'نظرة شاملة على أداء محفظة المشاريع الشمسية', en: 'Overview of solar portfolio performance' } },
@@ -52,21 +53,10 @@ const SECTION_META: Record<Section, { title: Record<Locale, string>; subtitle: R
 
 export default function Home() {
   const [section, setSection] = useState<Section>('dashboard')
-  const [lastUpdated, setLastUpdated] = useState<string>('')
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
   const [user, setUser] = useState<any | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [locale, setLocale] = useState<Locale>(defaultLocale)
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem('eco-locale') as Locale | null
-    if (stored === 'ar' || stored === 'en') setLocale(stored)
-  }, [])
-
-  useEffect(() => {
-    document.documentElement.lang = locale
-    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
-    window.localStorage.setItem('eco-locale', locale)
-  }, [locale])
+  const { locale, setLocale, intl } = useLocale()
 
   // Check auth on mount
   useEffect(() => {
@@ -94,7 +84,7 @@ export default function Home() {
     let cancelled = false
     Promise.resolve().then(() => {
       if (!cancelled && typeof window !== 'undefined') {
-        setLastUpdated(new Date().toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh' }))
+        setLastUpdatedAt(new Date())
       }
     })
 
@@ -138,8 +128,8 @@ export default function Home() {
   }
 
   const meta = SECTION_META[section] ?? SECTION_META.dashboard
-  const title = meta.title[locale] ?? meta.title[defaultLocale]
-  const subtitle = meta.subtitle[locale] ?? meta.subtitle[defaultLocale]
+  const title = meta.title[locale] ?? meta.title.ar
+  const subtitle = meta.subtitle[locale] ?? meta.subtitle.ar
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -156,7 +146,7 @@ export default function Home() {
         <Header
           title={title}
           subtitle={subtitle}
-          lastUpdated={lastUpdated}
+          lastUpdated={lastUpdatedAt ? lastUpdatedAt.toLocaleString(intl, { timeZone: 'Asia/Riyadh' }) : ''}
           locale={locale}
           onLocaleChange={setLocale}
         />
