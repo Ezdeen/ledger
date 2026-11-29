@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Solar Calculator Widget - Modular CSS (Clean Architecture)
+   ========================================================================== */
+
+.widget {
+  --solar-accent: #047857;
+  --solar-deep: #064e3b;
+  --solar-text: #163d34;
+  --solar-muted: #526b62;
+  --solar-line: rgba(5, 150, 105, 0.16);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--solar-line);
+  border-radius: 24px;
+  background: #fbfefc;
+  color: var(--solar-text);
+  color-scheme: light;
+  box-shadow:
+    0 24px 64px -30px rgba(6, 78, 59, 0.25),
+    0 4px 16px rgba(6, 78, 59, 0.04);
+}
+
+.widget::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 8% 45%, rgba(52, 211, 153, 0.11), transparent 42%),
+    radial-gradient(ellipse at 92% 80%, rgba(45, 212, 191, 0.09), transparent 40%);
+  animation: ambientDrift 18s ease-in-out infinite alternate;
+}
+
+/* Header Section */
+
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  background: linear-gradient(120deg, #063e35 0%, #065f46 48%, #0f766e 100%);
+}
+
+.header::before {
+  content: "";
+  position: absolute;
+  inset: -90px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 48%, rgba(253, 224, 71, 0.2), transparent 25%),
+    radial-gradient(circle at 85% 20%, rgba(94, 234, 212, 0.16), transparent 34%);
+  animation: ambientDrift 15s ease-in-out infinite alternate-reverse;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  font-weight: 800;
+  line-height: 1.5;
+  color: #ffffff;
+}
+
+.title svg {
+  color: #fde68a;
+  filter: drop-shadow(0 0 9px rgba(253, 224, 71, 0.35));
+  flex-shrink: 0;
+}
+
+.description {
+  margin-top: 8px;
+  color: #d1fae5;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+/* Card Content Body */
+
+.content {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.label {
+  color: var(--solar-text);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+/* Radio Group Selection */
+
+.radioCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 1px solid #dce9e1;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--solar-text);
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.radioCard:hover {
+  border-color: #34d399;
+  background: #f0fdf4;
+}
+
+.radioCardActive {
+  color: #065f46;
+  border-color: #059669;
+  background: linear-gradient(135deg, #ecfdf5, #f0fdfa);
+  box-shadow: 0 4px 14px -4px rgba(5, 150, 105, 0.2);
+}
+
+.billBadge {
+  padding: 6px 14px;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  color: #065f46;
+  background: #ecfdf5;
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Loan Grid */
+
+.loanGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.loanCard {
+  padding: 14px;
+  border: 1px solid var(--solar-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+/* Teaser Grid & Cards */
+
+.teaserGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.teaserCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 12px;
+  border: 1px solid var(--solar-line);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #ffffff, #f0fdf6);
+  box-shadow: 0 4px 16px -6px rgba(6, 78, 59, 0.08);
+  transition: all 200ms ease;
+}
+
+.teaserCard:hover {
+  transform: translateY(-3px);
+  border-color: #6ee7b7;
+  box-shadow: 0 10px 24px -10px rgba(6, 78, 59, 0.2);
+}
+
+.teaserIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  border: 1px solid #d1fae5;
+  border-radius: 12px;
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.teaserValue {
+  color: #065f46;
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.teaserLabel {
+  margin-top: 4px;
+  color: var(--solar-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Buttons */
+
+.submitBtn {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: linear-gradient(115deg, #047857, #0f766e);
+  color: #ffffff;
+  box-shadow: 0 10px 22px -10px rgba(4, 120, 87, 0.5);
+  transition: all 180ms ease;
+}
+
+.submitBtn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px -10px rgba(4, 120, 87, 0.6);
+}
+
+.disclaimer {
+  padding: 14px 16px;
+  border: 1px solid #e1ebe5;
+  border-radius: 14px;
+  color: var(--solar-muted);
+  background: #f3f8f5;
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+
+/* Full Report Section */
+
+.reportContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--solar-line);
+  animation: reveal 350ms ease-out both;
+}
+
+.reportHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 8px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: #ecfdf5;
+}
+
+.scenarioCard {
+  padding: 16px;
+  border: 1px solid #dce9e1;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.scenarioCardHighlight {
+  border-color: #a7f3d0;
+  background: linear-gradient(135deg, #ecfdf5, #f0fdfa);
+}
+
+.miniStatGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.miniStatCard {
+  padding: 12px 10px;
+  border: 1px solid var(--solar-line);
+  border-radius: 14px;
+  background: #f5faf7;
+  text-align: center;
+}
+
+.miniStatValue {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #065f46;
+  font-variant-numeric: tabular-nums;
+}
+
+.miniStatLabel {
+  font-size: 0.7rem;
+  color: var(--solar-muted);
+  margin-top: 2px;
+}
+
+.downloadBtn {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #a7d9c3;
+  border-radius: 14px;
+  color: #065f46;
+  font-weight: 700;
+}
+
+.downloadBtn:hover {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+/* Dialog Scoping */
+
+.dialog {
+  max-width: 28rem;
+  padding: 24px;
+  border: 1px solid #cfe5d9;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(167, 243, 208, 0.24), transparent 48%),
+    #ffffff;
+  box-shadow: 0 30px 90px -25px rgba(2, 44, 34, 0.4);
+}
+
+.dialogTitle {
+  color: #064e3b;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.dialogDescription {
+  color: var(--solar-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.dialogSubmitBtn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  background: #047857;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.dialogSubmitBtn:hover {
+  background: #065f46;
+}
+
+/* Responsive Media Queries */
+
+@media (max-width: 640px) {
+  .loanGrid,
+  .teaserGrid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+
+  .miniStatGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content {
+    padding: 18px 14px;
+  }
+}
+
+@keyframes ambientDrift {
+  from { transform: translate3d(-1%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.04); }
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget,
+  .widget * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
