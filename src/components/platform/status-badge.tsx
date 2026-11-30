@@ -1,5 +1,8 @@
+'use client'
+
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { useLocale } from '@/components/providers/locale-provider'
 
 type StatusType =
   | 'active'
@@ -41,52 +44,54 @@ type StatusType =
   | 'published'
   | 'revoked'
 
-const STATUS_MAP: Record<StatusType, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
-  active: { label: 'نشط', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  inactive: { label: 'غير نشط', variant: 'secondary' },
-  draft: { label: 'مسودة', variant: 'outline' },
-  under_review: { label: 'قيد المراجعة', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
-  approved: { label: 'معتمد', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  suspended: { label: 'معلّق', variant: 'destructive' },
-  connected: { label: 'متصل', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  registered: { label: 'مسجّل', variant: 'outline' },
-  offline: { label: 'غير متصل', variant: 'destructive' },
-  stale: { label: 'بيانات قديمة', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
-  disabled: { label: 'معطّل', variant: 'destructive' },
-  decommissioned: { label: 'متقاعد', variant: 'secondary' },
-  pending: { label: 'بالانتظار', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
-  submitted: { label: 'مُرسل', variant: 'outline', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
-  confirmed: { label: 'مؤكَّد', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  mismatch: { label: 'تباين', variant: 'destructive' },
-  failed: { label: 'فشل', variant: 'destructive' },
-  superseded: { label: 'مستبدل', variant: 'secondary' },
-  validated: { label: 'متحقّق', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  suspect: { label: 'مشبوه', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
-  rejected: { label: 'مرفوض', variant: 'destructive' },
-  corrected: { label: 'مصحّح', variant: 'default', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
-  received: { label: 'مستلَم', variant: 'secondary' },
-  valid: { label: 'صالح', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  invalid: { label: 'غير صالح', variant: 'destructive' },
-  reviewed: { label: 'مُراجَع', variant: 'default' },
-  estimated: { label: 'تقديري', variant: 'outline' },
-  verified: { label: 'متحقّق', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  issued: { label: 'مُصدَر', variant: 'default', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
-  transferred: { label: 'منقول', variant: 'secondary' },
-  retired: { label: 'مُحال', variant: 'default', className: 'bg-purple-100 text-purple-700 hover:bg-purple-100 dark:bg-purple-900 dark:text-purple-300' },
-  cancelled: { label: 'ملغى', variant: 'destructive' },
-  open: { label: 'مفتوح', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
-  in_progress: { label: 'قيد المعالجة', variant: 'outline', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
-  resolved: { label: 'محلول', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  closed: { label: 'مغلق', variant: 'secondary' },
-  published: { label: 'منشور', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
-  revoked: { label: 'مُلغى', variant: 'destructive' },
+const STATUS_MAP: Record<StatusType, { label: string; labelEn: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
+  active: { label: 'نشط', labelEn: 'Active', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  inactive: { label: 'غير نشط', labelEn: 'Inactive', variant: 'secondary' },
+  draft: { label: 'مسودة', labelEn: 'Draft', variant: 'outline' },
+  under_review: { label: 'قيد المراجعة', labelEn: 'Under review', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
+  approved: { label: 'معتمد', labelEn: 'Approved', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  suspended: { label: 'معلّق', labelEn: 'Suspended', variant: 'destructive' },
+  connected: { label: 'متصل', labelEn: 'Connected', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  registered: { label: 'مسجّل', labelEn: 'Registered', variant: 'outline' },
+  offline: { label: 'غير متصل', labelEn: 'Offline', variant: 'destructive' },
+  stale: { label: 'بيانات قديمة', labelEn: 'Stale data', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
+  disabled: { label: 'معطّل', labelEn: 'Disabled', variant: 'destructive' },
+  decommissioned: { label: 'متقاعد', labelEn: 'Decommissioned', variant: 'secondary' },
+  pending: { label: 'بالانتظار', labelEn: 'Pending', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
+  submitted: { label: 'مُرسل', labelEn: 'Submitted', variant: 'outline', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
+  confirmed: { label: 'مؤكَّد', labelEn: 'Confirmed', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  mismatch: { label: 'تباين', labelEn: 'Mismatch', variant: 'destructive' },
+  failed: { label: 'فشل', labelEn: 'Failed', variant: 'destructive' },
+  superseded: { label: 'مستبدل', labelEn: 'Superseded', variant: 'secondary' },
+  validated: { label: 'متحقّق', labelEn: 'Validated', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  suspect: { label: 'مشبوه', labelEn: 'Suspect', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
+  rejected: { label: 'مرفوض', labelEn: 'Rejected', variant: 'destructive' },
+  corrected: { label: 'مصحّح', labelEn: 'Corrected', variant: 'default', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
+  received: { label: 'مستلَم', labelEn: 'Received', variant: 'secondary' },
+  valid: { label: 'صالح', labelEn: 'Valid', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  invalid: { label: 'غير صالح', labelEn: 'Invalid', variant: 'destructive' },
+  reviewed: { label: 'مُراجَع', labelEn: 'Reviewed', variant: 'default' },
+  estimated: { label: 'تقديري', labelEn: 'Estimated', variant: 'outline' },
+  verified: { label: 'متحقّق', labelEn: 'Verified', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  issued: { label: 'مُصدَر', labelEn: 'Issued', variant: 'default', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
+  transferred: { label: 'منقول', labelEn: 'Transferred', variant: 'secondary' },
+  retired: { label: 'مُحال', labelEn: 'Retired', variant: 'default', className: 'bg-purple-100 text-purple-700 hover:bg-purple-100 dark:bg-purple-900 dark:text-purple-300' },
+  cancelled: { label: 'ملغى', labelEn: 'Cancelled', variant: 'destructive' },
+  open: { label: 'مفتوح', labelEn: 'Open', variant: 'outline', className: 'bg-amber-100 text-amber-700 hover:bg-amber-100 dark:bg-amber-900 dark:text-amber-300' },
+  in_progress: { label: 'قيد المعالجة', labelEn: 'In progress', variant: 'outline', className: 'bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-300' },
+  resolved: { label: 'محلول', labelEn: 'Resolved', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  closed: { label: 'مغلق', labelEn: 'Closed', variant: 'secondary' },
+  published: { label: 'منشور', labelEn: 'Published', variant: 'default', className: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-300' },
+  revoked: { label: 'مُلغى', labelEn: 'Revoked', variant: 'destructive' },
 }
 
 export function StatusBadge({ status, customLabel }: { status: string; customLabel?: string }) {
-  const config = STATUS_MAP[status as StatusType] || { label: status, variant: 'outline' as const }
+  const { locale } = useLocale()
+  const known = STATUS_MAP[status as StatusType]
+  const config = known || { label: status, labelEn: status, variant: 'outline' as const }
   return (
     <Badge variant={config.variant} className={cn('text-xs font-medium', config.className)}>
-      {customLabel || config.label}
+      {customLabel || (locale === 'en' ? config.labelEn : config.label)}
     </Badge>
   )
 }

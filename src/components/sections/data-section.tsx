@@ -11,9 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Database, Search, Download, RefreshCw, CheckCircle2, AlertTriangle, XCircle, Filter, FileSearch, Copy, Check } from 'lucide-react'
 import { ReadingAuditDialog } from '@/components/readings/reading-audit-dialog'
 import { toast } from 'sonner'
+import type { Locale } from '@/lib/i18n'
+import { useLocale } from '@/components/providers/locale-provider'
 
 // Reusable Hash copy button
 function HashCopyButton({ hash }: { hash: string }) {
+  const { t } = useLocale()
   const [copied, setCopied] = useState(false)
 
   const copyToClipboard = async (e: React.MouseEvent) => {
@@ -21,7 +24,7 @@ function HashCopyButton({ hash }: { hash: string }) {
     try {
       await navigator.clipboard.writeText(hash)
       setCopied(true)
-      toast.success('تم نسخ الـ Hash')
+      toast.success(t('تم نسخ الـ Hash', 'Hash copied'))
       setTimeout(() => setCopied(false), 2000)
     } catch {
       // Fallback
@@ -34,10 +37,10 @@ function HashCopyButton({ hash }: { hash: string }) {
       try {
         document.execCommand('copy')
         setCopied(true)
-        toast.success('تم نسخ الـ Hash')
+        toast.success(t('تم نسخ الـ Hash', 'Hash copied'))
         setTimeout(() => setCopied(false), 2000)
       } catch {
-        toast.error('فشل نسخ الـ Hash')
+        toast.error(t('فشل نسخ الـ Hash', 'Failed to copy the hash'))
       }
       document.body.removeChild(textarea)
     }
@@ -50,7 +53,7 @@ function HashCopyButton({ hash }: { hash: string }) {
       <code className="text-[10px] font-mono text-muted-foreground truncate max-w-[70px] block">{hash.slice(0, 12)}...</code>
       <button
         onClick={copyToClipboard}
-        title={`نسخ: ${hash}`}
+        title={`${t('نسخ', 'Copy')}: ${hash}`}
         className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors shrink-0"
       >
         {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
@@ -84,15 +87,32 @@ interface Reading {
   asset?: { name: string }
 }
 
-const METRIC_LABELS: Record<string, string> = {
-  energy_export_kwh: 'طاقة مُصدَّرة',
-  energy_import_kwh: 'طاقة مستوردة',
-  power_kw: 'قدرة لحظية',
-  irradiance_wm2: 'إشعاع شمسي',
-  temperature_c: 'درجة الحرارة',
+const METRIC_LABELS: Record<Locale, Record<string, string>> = {
+  ar: {
+    energy_export_kwh: 'طاقة مُصدَّرة',
+    energy_import_kwh: 'طاقة مستوردة',
+    power_kw: 'قدرة لحظية',
+    irradiance_wm2: 'إشعاع شمسي',
+    temperature_c: 'درجة الحرارة',
+    water_meter_m3: 'عداد المياه',
+    water_flow_m3h: 'تدفق المياه',
+    soil_moisture_pct: 'رطوبة التربة',
+  },
+  en: {
+    energy_export_kwh: 'Energy exported',
+    energy_import_kwh: 'Energy imported',
+    power_kw: 'Instantaneous power',
+    irradiance_wm2: 'Solar irradiance',
+    temperature_c: 'Temperature',
+    water_meter_m3: 'Water meter',
+    water_flow_m3h: 'Water flow',
+    soil_moisture_pct: 'Soil moisture',
+  },
 }
 
 export function DataCenterSection() {
+  const { t, locale, intl } = useLocale()
+  const projectName = (p: { name: string; nameAr?: string }) => (locale === 'ar' ? p.nameAr || p.name : p.name || p.nameAr || '')
   const [readings, setReadings] = useState<Reading[]>([])
   const [quality, setQuality] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -207,28 +227,28 @@ export function DataCenterSection() {
       {quality && (
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           <Card className="p-3">
-            <p className="text-xs text-muted-foreground">إجمالي القراءات</p>
-            <p className="text-xl font-bold tabular-nums">{(quality.total ?? 0).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">{t('إجمالي القراءات', 'Total readings')}</p>
+            <p className="text-xl font-bold tabular-nums">{(quality.total ?? 0).toLocaleString(intl)}</p>
           </Card>
           <Card className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200">
-            <div className="flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="h-3 w-3" /> متحقّق</div>
-            <p className="text-xl font-bold tabular-nums text-emerald-600">{(quality.validated ?? 0).toLocaleString()}</p>
+            <div className="flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="h-3 w-3" /> {t('متحقّق', 'Validated')}</div>
+            <p className="text-xl font-bold tabular-nums text-emerald-600">{(quality.validated ?? 0).toLocaleString(intl)}</p>
           </Card>
           <Card className="p-3 bg-amber-50 dark:bg-amber-950/30 border-amber-200">
-            <div className="flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="h-3 w-3" /> مشبوه</div>
-            <p className="text-xl font-bold tabular-nums text-amber-600">{(quality.suspect ?? 0).toLocaleString()}</p>
+            <div className="flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="h-3 w-3" /> {t('مشبوه', 'Suspect')}</div>
+            <p className="text-xl font-bold tabular-nums text-amber-600">{(quality.suspect ?? 0).toLocaleString(intl)}</p>
           </Card>
           <Card className="p-3 bg-red-50 dark:bg-red-950/30 border-red-200">
-            <div className="flex items-center gap-1 text-xs text-red-700"><XCircle className="h-3 w-3" /> مرفوض</div>
-            <p className="text-xl font-bold tabular-nums text-red-600">{(quality.rejected ?? 0).toLocaleString()}</p>
+            <div className="flex items-center gap-1 text-xs text-red-700"><XCircle className="h-3 w-3" /> {t('مرفوض', 'Rejected')}</div>
+            <p className="text-xl font-bold tabular-nums text-red-600">{(quality.rejected ?? 0).toLocaleString(intl)}</p>
           </Card>
           <Card className="p-3 bg-blue-50 dark:bg-blue-950/30 border-blue-200">
-            <div className="flex items-center gap-1 text-xs text-blue-700"><RefreshCw className="h-3 w-3" /> مصحّح</div>
-            <p className="text-xl font-bold tabular-nums text-blue-600">{(quality.corrected ?? 0).toLocaleString()}</p>
+            <div className="flex items-center gap-1 text-xs text-blue-700"><RefreshCw className="h-3 w-3" /> {t('مصحّح', 'Corrected')}</div>
+            <p className="text-xl font-bold tabular-nums text-blue-600">{(quality.corrected ?? 0).toLocaleString(intl)}</p>
           </Card>
           <Card className="p-3">
-            <p className="text-xs text-muted-foreground">معتمد</p>
-            <p className="text-xl font-bold tabular-nums">{(quality.approved ?? 0).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">{t('معتمد', 'Approved')}</p>
+            <p className="text-xl font-bold tabular-nums">{(quality.approved ?? 0).toLocaleString(intl)}</p>
           </Card>
         </div>
       )}
@@ -238,9 +258,9 @@ export function DataCenterSection() {
         <CardContent className="p-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="بحث بالرمز أو الرقم التسلسلي أو الـ Hash..."
+                placeholder={t('بحث بالرمز أو الرقم التسلسلي أو الـ Hash...', 'Search by code, serial number or hash...')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="ps-9"
@@ -248,47 +268,47 @@ export function DataCenterSection() {
             </div>
             <Select value={projectId} onValueChange={setProjectId}>
               <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="كل المشاريع" />
+                <SelectValue placeholder={t('كل المشاريع', 'All projects')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل المشاريع</SelectItem>
+                <SelectItem value="all">{t('كل المشاريع', 'All projects')}</SelectItem>
                 {projects.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.nameAr || p.name} ({p.code})
+                    {projectName(p)} ({p.code})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={qualityFilter} onValueChange={setQualityFilter}>
               <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="جودة" />
+                <SelectValue placeholder={t('جودة', 'Quality')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل الحالات</SelectItem>
-                <SelectItem value="validated">متحقّق</SelectItem>
-                <SelectItem value="suspect">مشبوه</SelectItem>
-                <SelectItem value="rejected">مرفوض</SelectItem>
-                <SelectItem value="corrected">مصحّح</SelectItem>
-                <SelectItem value="approved">معتمد</SelectItem>
+                <SelectItem value="all">{t('كل الحالات', 'All statuses')}</SelectItem>
+                <SelectItem value="validated">{t('متحقّق', 'Validated')}</SelectItem>
+                <SelectItem value="suspect">{t('مشبوه', 'Suspect')}</SelectItem>
+                <SelectItem value="rejected">{t('مرفوض', 'Rejected')}</SelectItem>
+                <SelectItem value="corrected">{t('مصحّح', 'Corrected')}</SelectItem>
+                <SelectItem value="approved">{t('معتمد', 'Approved')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={daysFilter} onValueChange={setDaysFilter}>
               <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="المدى الزمني" />
+                <SelectValue placeholder={t('المدى الزمني', 'Time range')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7">آخر 7 أيام</SelectItem>
-                <SelectItem value="30">آخر 30 يومًا</SelectItem>
-                <SelectItem value="90">آخر 90 يومًا</SelectItem>
-                <SelectItem value="365">آخر سنة</SelectItem>
-                <SelectItem value="0">كل الفترات</SelectItem>
+                <SelectItem value="7">{t('آخر 7 أيام', 'Last 7 days')}</SelectItem>
+                <SelectItem value="30">{t('آخر 30 يومًا', 'Last 30 days')}</SelectItem>
+                <SelectItem value="90">{t('آخر 90 يومًا', 'Last 90 days')}</SelectItem>
+                <SelectItem value="365">{t('آخر سنة', 'Last year')}</SelectItem>
+                <SelectItem value="0">{t('كل الفترات', 'All time')}</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={fetchData}>
-              <RefreshCw className="h-4 w-4 me-1" /> تحديث
+              <RefreshCw className="h-4 w-4 me-1" /> {t('تحديث', 'Refresh')}
             </Button>
             <Button variant="outline">
-              <Download className="h-4 w-4 me-1" /> تصدير
+              <Download className="h-4 w-4 me-1" /> {t('تصدير', 'Export')}
             </Button>
           </div>
         </CardContent>
@@ -299,10 +319,13 @@ export function DataCenterSection() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Database className="h-4 w-4" />
-            القراءات الخام والمطبّعة
+            {t('القراءات الخام والمطبّعة', 'Raw and processed readings')}
           </CardTitle>
           <CardDescription className="text-xs">
-            عرض {filtered.length} من {readings.length} قراءة - لا تُعدّل السجل الخام، أنشئ Adjustment بدلاً من ذلك
+            {t(
+              `عرض ${filtered.length} من ${readings.length} قراءة - لا تُعدّل السجل الخام، أنشئ Adjustment بدلاً من ذلك`,
+              `Showing ${filtered.length} of ${readings.length} readings. Do not edit the raw record; create an Adjustment instead`,
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -310,16 +333,16 @@ export function DataCenterSection() {
             <Table>
               <TableHeader className="sticky top-0 bg-card z-10">
                 <TableRow>
-                  <TableHead>المشروع</TableHead>
-                  <TableHead>الجهاز</TableHead>
-                  <TableHead>المقياس</TableHead>
-                  <TableHead>وقت القياس</TableHead>
-                  <TableHead>القيمة</TableHead>
-                  <TableHead>التراكمي</TableHead>
+                  <TableHead>{t('المشروع', 'Project')}</TableHead>
+                  <TableHead>{t('الجهاز', 'Device')}</TableHead>
+                  <TableHead>{t('المقياس', 'Metric')}</TableHead>
+                  <TableHead>{t('وقت القياس', 'Measured at')}</TableHead>
+                  <TableHead>{t('القيمة', 'Value')}</TableHead>
+                  <TableHead>{t('التراكمي', 'Cumulative')}</TableHead>
                   <TableHead>Hash</TableHead>
-                  <TableHead>الجودة</TableHead>
-                  <TableHead>التحقق</TableHead>
-                  <TableHead>إجراء</TableHead>
+                  <TableHead>{t('الجودة', 'Quality')}</TableHead>
+                  <TableHead>{t('التحقق', 'Validation')}</TableHead>
+                  <TableHead>{t('إجراء', 'Action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -329,19 +352,19 @@ export function DataCenterSection() {
                     <TableRow key={r.id} className={isSuspectOrRejected ? 'bg-amber-50/30 dark:bg-amber-950/10' : 'hover:bg-muted/40'}>
                       <TableCell>
                         <p className="text-xs font-medium">{r.project.code}</p>
-                        <p className="text-[10px] text-muted-foreground truncate max-w-[100px]">{r.project.nameAr}</p>
+                        <p className="text-[10px] text-muted-foreground truncate max-w-[100px]">{locale === 'ar' ? r.project.nameAr || r.project.name : r.project.name || r.project.nameAr}</p>
                       </TableCell>
                       <TableCell>
                         <p className="text-xs font-mono">{r.device?.serialNumber || '—'}</p>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-[10px]">
-                          {METRIC_LABELS[r.metricType] || r.metricType}
+                          {METRIC_LABELS[locale][r.metricType] || r.metricType}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <p className="text-xs tabular-nums">
-                          {new Date(r.measuredAt).toLocaleString('ar-SA', {
+                          {new Date(r.measuredAt).toLocaleString(intl, {
                             month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
                             timeZone: r.project.timezone || 'Asia/Riyadh',
                           })}
@@ -352,13 +375,13 @@ export function DataCenterSection() {
                       </TableCell>
                       <TableCell>
                         <p className={`text-sm font-semibold tabular-nums ${isSuspectOrRejected ? 'text-amber-700 dark:text-amber-400' : ''}`}>
-                          {r.value != null ? r.value.toLocaleString() : '—'}
+                          {r.value != null ? r.value.toLocaleString(intl) : '—'}
                         </p>
                         <p className="text-[10px] text-muted-foreground">{r.unit}</p>
                       </TableCell>
                       <TableCell>
                         <p className="text-xs tabular-nums text-muted-foreground">
-                          {r.cumulativeValue?.toLocaleString() || '—'}
+                          {r.cumulativeValue?.toLocaleString(intl) || '—'}
                         </p>
                       </TableCell>
                       <TableCell>
@@ -375,11 +398,11 @@ export function DataCenterSection() {
                             onClick={() => openAudit(r.id)}
                           >
                             <FileSearch className="h-3 w-3" />
-                            {r.auditedAt ? 'عرض' : 'تدقيق'}
+                            {r.auditedAt ? t('عرض', 'View') : t('تدقيق', 'Audit')}
                           </Button>
                         ) : r.auditedAt ? (
                           <Badge variant="outline" className="text-xs bg-emerald-50 dark:bg-emerald-950/30">
-                            مدقّق
+                            {t('مدقّق', 'Audited')}
                           </Badge>
                         ) : (
                           <Button
@@ -389,7 +412,7 @@ export function DataCenterSection() {
                             onClick={() => openAudit(r.id)}
                           >
                             <FileSearch className="h-3 w-3" />
-                            عرض
+                            {t('عرض', 'View')}
                           </Button>
                         )}
                       </TableCell>

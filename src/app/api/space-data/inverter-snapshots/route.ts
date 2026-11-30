@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requirePermission } from '@/lib/authorization'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 // GET /api/space-data/inverter-snapshots
 // لقطات Open-Meteo (طقس + إشعاع) التي سُحبت تلقائيًا عند وصول قراءات الإنفرتر.
@@ -10,6 +11,7 @@ import { requirePermission } from '@/lib/authorization'
 //   status              — success | failed (افتراضي: الكل)
 //   page, pageSize
 export async function GET(request: NextRequest) {
+  const lang = localeFromRequest(request)
   try {
     const auth = await requirePermission('reading:read')
     if (!auth.authorized) return auth.response
@@ -78,6 +80,6 @@ export async function GET(request: NextRequest) {
     })
   } catch (error: any) {
     console.error('Inverter snapshots GET error:', error)
-    return NextResponse.json({ error: 'تعذر تحميل لقطات الطقس' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'تعذر تحميل لقطات الطقس', 'Could not load the weather snapshots') }, { status: 500 })
   }
 }

@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { InverterWeatherSnapshotsCard } from './inverter-weather-snapshots-card'
+import { useLocale } from '@/components/providers/locale-provider'
+import type { Locale } from '@/lib/i18n'
 
 interface SpaceObservation {
   id: string
@@ -66,14 +68,24 @@ interface SyncRun {
   errors: Array<{ projectId: string; projectName: string; source: string; error: string }>
 }
 
-const RUN_LABELS: Record<string, string> = {
-  morning: 'صباحًا (10:55)',
-  afternoon: 'ظهرًا (15:55)',
-  evening: 'مساءً (17:50)',
-  manual: 'يدوي',
+const RUN_LABELS: Record<Locale, Record<string, string>> = {
+  ar: {
+    morning: 'صباحًا (10:55)',
+    afternoon: 'ظهرًا (15:55)',
+    evening: 'مساءً (17:50)',
+    manual: 'يدوي',
+  },
+  en: {
+    morning: 'Morning (10:55)',
+    afternoon: 'Afternoon (15:55)',
+    evening: 'Evening (17:50)',
+    manual: 'Manual',
+  },
 }
 
 export function SpaceDataSection() {
+  const { t, locale, intl } = useLocale()
+  const projectLabel = (p: ProjectOption) => (locale === 'ar' ? p.nameAr || p.name : p.name || p.nameAr || '')
   const [rows, setRows] = useState<SpaceObservation[]>([])
   const [projects, setProjects] = useState<ProjectOption[]>([])
   const [lastRuns, setLastRuns] = useState<SyncRun[]>([])
@@ -119,7 +131,7 @@ export function SpaceDataSection() {
         setTotal(d.pagination?.total || 0)
         setLastRuns(d.lastRuns || [])
       })
-      .catch(() => toast.error('تعذر تحميل البيانات الفضائية'))
+      .catch(() => toast.error(t('تعذر تحميل البيانات الفضائية', 'Could not load the space data')))
       .finally(() => setLoading(false))
   }, [projectId, dateFrom, dateTo, sortBy, sortDir, page])
 
@@ -151,18 +163,18 @@ export function SpaceDataSection() {
       })
       const data = await res.json()
       if (!res.ok || !data.success) {
-        toast.error(data.error || 'فشل تشغيل المزامنة')
+        toast.error(data.error || t('فشل تشغيل المزامنة', 'Failed to start the sync'))
         return
       }
       const s = data.summary
       if (s.errorsCount > 0) {
-        toast.warning(`تمت المزامنة جزئيًا: ${s.observationsCreated} قراءة جديدة، ${s.errorsCount} خطأ`)
+        toast.warning(t(`تمت المزامنة جزئيًا: ${s.observationsCreated} قراءة جديدة، ${s.errorsCount} خطأ`, `Sync partially completed: ${s.observationsCreated} new readings, ${s.errorsCount} errors`))
       } else {
-        toast.success(`تمت المزامنة: ${s.observationsCreated} قراءة جديدة عبر ${s.projectsOk} مشروع`)
+        toast.success(t(`تمت المزامنة: ${s.observationsCreated} قراءة جديدة عبر ${s.projectsOk} مشروع`, `Sync completed: ${s.observationsCreated} new readings across ${s.projectsOk} projects`))
       }
       fetchData()
     } catch {
-      toast.error('حدث خطأ أثناء الاتصال بخادم المزامنة')
+      toast.error(t('حدث خطأ أثناء الاتصال بخادم المزامنة', 'An error occurred while contacting the sync server'))
     } finally {
       setSyncing(false)
     }
@@ -188,16 +200,19 @@ export function SpaceDataSection() {
             <div className="flex items-center gap-3">
               <Satellite className="h-10 w-10" />
               <div>
-                <h2 className="font-cairo text-2xl font-bold">البيانات الفضائية</h2>
+                <h2 className="font-cairo text-2xl font-bold">{t('البيانات الفضائية', 'Space Data')}</h2>
                 <p className="text-sm opacity-90">
-                  بيانات الطقس والإشعاع الشمسي من Open-Meteo Solar API مع مؤشرات CDSE (Sentinel-2 / Sentinel-5P)
+                  {t(
+                    'بيانات الطقس والإشعاع الشمسي من Open-Meteo Solar API مع مؤشرات CDSE (Sentinel-2 / Sentinel-5P)',
+                    'Weather and solar irradiance data from the Open-Meteo Solar API, with CDSE indicators (Sentinel-2 / Sentinel-5P)',
+                  )}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <div className="text-left">
-                <p className="text-xs opacity-80">إجمالي القراءات</p>
-                <p className="font-cairo text-2xl font-bold tabular-nums">{total.toLocaleString('ar-SA')}</p>
+                <p className="text-xs opacity-80">{t('إجمالي القراءات', 'Total readings')}</p>
+                <p className="font-cairo text-2xl font-bold tabular-nums">{total.toLocaleString(intl)}</p>
               </div>
               <Button
                 onClick={handleManualSync}
@@ -206,7 +221,7 @@ export function SpaceDataSection() {
                 className="gap-2"
               >
                 {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                سحب البيانات الآن
+                {t('سحب البيانات الآن', 'Fetch data now')}
               </Button>
             </div>
           </div>
@@ -226,22 +241,22 @@ export function SpaceDataSection() {
                 onClick={() => hasErrors && setExpandedRunId(isExpanded ? null : run.id)}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-medium">{RUN_LABELS[run.runLabel] || run.runLabel}</span>
+                  <span className="text-xs font-medium">{RUN_LABELS[locale][run.runLabel] || run.runLabel}</span>
                   {run.status === 'success' && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
                   {run.status === 'partial' && <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />}
                   {run.status === 'failed' && <XCircle className="h-3.5 w-3.5 text-red-600" />}
                   {run.status === 'running' && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />}
                 </div>
                 <p className="text-[10px] text-muted-foreground">
-                  {new Date(run.startedAt).toLocaleString('ar-SA')}
+                  {new Date(run.startedAt).toLocaleString(intl)}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  {run.observationsCreated} قراءة · {run.projectsOk} مشروع ناجح
-                  {run.projectsFailed > 0 && ` · ${run.projectsFailed} فشل`}
+                  {t(`${run.observationsCreated} قراءة · ${run.projectsOk} مشروع ناجح`, `${run.observationsCreated} readings · ${run.projectsOk} successful projects`)}
+                  {run.projectsFailed > 0 && ` · ${run.projectsFailed} ${t('فشل', 'failed')}`}
                 </p>
                 {hasErrors && (
                   <p className="text-[10px] text-amber-700 mt-1 flex items-center gap-1">
-                    <AlertTriangle className="h-3 w-3" /> {run.errors.length} تنبيه — اضغط للتفاصيل
+                    <AlertTriangle className="h-3 w-3" /> {t(`${run.errors.length} تنبيه — اضغط للتفاصيل`, `${run.errors.length} warnings — click for details`)}
                   </p>
                 )}
                 {isExpanded && hasErrors && (
@@ -267,35 +282,35 @@ export function SpaceDataSection() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Filter className="h-4 w-4" /> الفلاتر
+            <Filter className="h-4 w-4" /> {t('الفلاتر', 'Filters')}
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">المشروع</label>
+              <label className="text-xs text-muted-foreground mb-1 block">{t('المشروع', 'Project')}</label>
               <Select value={projectId} onValueChange={(v) => { setProjectId(v); setPage(1) }}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="كل المشاريع" /></SelectTrigger>
+                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t('كل المشاريع', 'All projects')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">كل المشاريع</SelectItem>
+                  <SelectItem value="all">{t('كل المشاريع', 'All projects')}</SelectItem>
                   {projects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.nameAr || p.name}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>{projectLabel(p)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">من تاريخ</label>
+              <label className="text-xs text-muted-foreground mb-1 block">{t('من تاريخ', 'From date')}</label>
               <Input type="date" className="h-9 text-xs" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1) }} />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">إلى تاريخ</label>
+              <label className="text-xs text-muted-foreground mb-1 block">{t('إلى تاريخ', 'To date')}</label>
               <Input type="date" className="h-9 text-xs" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1) }} />
             </div>
           </div>
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={clearFilters} className="mt-2 gap-1 text-xs text-muted-foreground">
-              <X className="h-3 w-3" /> مسح الفلاتر
+              <X className="h-3 w-3" /> {t('مسح الفلاتر', 'Clear filters')}
             </Button>
           )}
         </CardContent>
@@ -304,18 +319,21 @@ export function SpaceDataSection() {
       {/* Table */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">القراءات ({total.toLocaleString('ar-SA')})</CardTitle>
-          <CardDescription className="text-xs">يمكن فرز الجدول بالنقر على رأس العمود</CardDescription>
+          <CardTitle className="text-sm">{t('القراءات', 'Readings')} ({total.toLocaleString(intl)})</CardTitle>
+          <CardDescription className="text-xs">{t('يمكن فرز الجدول بالنقر على رأس العمود', 'Click a column header to sort the table')}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" /> جاري التحميل...
+              <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" /> {t('جاري التحميل...', 'Loading...')}
             </div>
           ) : rows.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted-foreground">
               <Satellite className="h-10 w-10 mx-auto mb-2 opacity-30" />
-              لا توجد قراءات بعد. تأكد من تفعيل المصادر من قسم التكاملات ثم اضغط "سحب البيانات الآن".
+              {t(
+                'لا توجد قراءات بعد. تأكد من تفعيل المصادر من قسم التكاملات ثم اضغط "سحب البيانات الآن".',
+                'No readings yet. Make sure the sources are enabled in the Integrations section, then click "Fetch data now".',
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -323,21 +341,21 @@ export function SpaceDataSection() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="cursor-pointer select-none" onClick={() => handleSort('projectName')}>
-                      <span className="flex items-center gap-1">المشروع {renderSortIcon('projectName')}</span>
+                      <span className="flex items-center gap-1">{t('المشروع', 'Project')} {renderSortIcon('projectName')}</span>
                     </TableHead>
                     <TableHead className="cursor-pointer select-none" onClick={() => handleSort('observedAt')}>
-                      <span className="flex items-center gap-1">التاريخ {renderSortIcon('observedAt')}</span>
+                      <span className="flex items-center gap-1">{t('التاريخ', 'Date')} {renderSortIcon('observedAt')}</span>
                     </TableHead>
                     <TableHead>
                       <span className="flex items-center gap-1"><CloudSun className="h-3 w-3" /> GHI (Open-Meteo, W/m²)</span>
                     </TableHead>
                     <TableHead>
-                      <span className="flex items-center gap-1"><Thermometer className="h-3 w-3" /> حرارة°C</span>
+                      <span className="flex items-center gap-1"><Thermometer className="h-3 w-3" /> {t('حرارة°C', 'Temp °C')}</span>
                     </TableHead>
                     <TableHead>
-                      <span className="flex items-center gap-1"><Wind className="h-3 w-3" /> رياح m/s</span>
+                      <span className="flex items-center gap-1"><Wind className="h-3 w-3" /> {t('رياح m/s', 'Wind m/s')}</span>
                     </TableHead>
-                    <TableHead>رطوبة % / غيوم %</TableHead>
+                    <TableHead>{t('رطوبة % / غيوم %', 'Humidity % / Cloud %')}</TableHead>
                     <TableHead>
                       <span className="flex items-center gap-1"><Leaf className="h-3 w-3" /> NDVI/EVI (CDSE)</span>
                     </TableHead>
@@ -349,7 +367,7 @@ export function SpaceDataSection() {
                     <TableRow key={r.id}>
                       <TableCell className="text-xs font-medium max-w-[140px] truncate">{r.projectName}</TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
-                        {new Date(r.observedDate).toLocaleDateString('ar-SA')}
+                        {new Date(r.observedDate).toLocaleDateString(intl)}
                         <div className="flex gap-1 mt-1">
                           {r.openMeteo && <Badge variant="outline" className="text-[9px]">Open-Meteo</Badge>}
                           {r.cdse && <Badge variant="outline" className="text-[9px]">CDSE</Badge>}
@@ -376,9 +394,9 @@ export function SpaceDataSection() {
         </CardContent>
         {totalPages > 1 && (
           <div className="flex items-center justify-between p-3 border-t">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>السابق</Button>
-            <span className="text-xs text-muted-foreground">صفحة {page} من {totalPages}</span>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>التالي</Button>
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t('السابق', 'Previous')}</Button>
+            <span className="text-xs text-muted-foreground">{t(`صفحة ${page} من ${totalPages}`, `Page ${page} of ${totalPages}`)}</span>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t('التالي', 'Next')}</Button>
           </div>
         )}
       </Card>

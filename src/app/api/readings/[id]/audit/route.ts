@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
+import { localeFromRequest, pick, type Locale } from '@/lib/i18n'
+import { localizeSuspectReason, ruleMessage } from '@/lib/suspect-reasons'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -8,6 +10,7 @@ interface Params {
 
 // GET - fetch detailed audit info for a reading
 export async function GET(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const reading = await db.energyReading.findUnique({
@@ -20,7 +23,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     })
 
     if (!reading) {
-      return NextResponse.json({ error: 'القراءة غير موجودة' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'القراءة غير موجودة', 'Reading not found') }, { status: 404 })
     }
 
     // Build detailed audit report
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       device: reading.device,
       asset: reading.asset,
       audit: {
-        suspectReason: reading.suspectReason,
+        suspectReason: localizeSuspectReason(reading.suspectReason, reading.suspectRuleCode, lang),
         suspectRuleCode: reading.suspectRuleCode,
         suspectSeverity: reading.suspectSeverity,
         suspectDetails: reading.suspectDetails ? JSON.parse(reading.suspectDetails) : null,
@@ -56,7 +59,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     // If no reason stored, generate one based on rules
     if (!reading.suspectReason && (reading.qualityStatus === 'suspect' || reading.qualityStatus === 'rejected')) {
-      const generated = generateReasonFromRules(reading)
+      const generated = generateReasonFromRules(reading, lang)
       auditReport.audit.suspectReason = generated.reason
       auditReport.audit.suspectRuleCode = generated.ruleCode
       auditReport.audit.suspectSeverity = generated.severity
@@ -109,11 +112,12 @@ export async function GET(request: NextRequest, { params }: Params) {
 
 // PATCH - submit audit note (READ-ONLY: only adds reviewer note, does NOT change reading status)
 export async function PATCH(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const user = await getCurrentUser()
     if (!user) {
-      return NextResponse.json({ error: 'غير مصرح' }, { status: 401 })
+      return NextResponse.json({ error: pick(lang, 'غير مصرح', 'Unauthorized') }, { status: 401 })
     }
 
     const body = await request.json()
@@ -121,21 +125,21 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (!note || typeof note !== 'string' || note.trim().length === 0) {
       return NextResponse.json(
-        { error: 'ملاحظة المدقق مطلوبة' },
+        { error: pick(lang, 'ملاحظة المدقق مطلوبة', 'The auditor note is required') },
         { status: 400 },
       )
     }
 
     if (note.length > 1000) {
       return NextResponse.json(
-        { error: 'الملاحظة طويلة جدًا (الحد الأقصى 1000 حرف)' },
+        { error: pick(lang, 'الملاحظة طويلة جدًا (الحد الأقصى 1000 حرف)', 'The note is too long (maximum 1000 characters)') },
         { status: 400 },
       )
     }
 
     const existing = await db.energyReading.findUnique({ where: { id } })
     if (!existing) {
-      return NextResponse.json({ error: 'القراءة غير موجودة' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'القراءة غير موجودة', 'Reading not found') }, { status: 404 })
     }
 
     // READ-ONLY: only add audit note, do NOT change qualityStatus or validationStatus
@@ -176,7 +180,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({
       success: true,
       reading: updated,
-      message: 'تم حفظ ملاحظة المدقيق - لم يتم تغيير حالة القراءة (للقراءة فقط)',
+      message: pick(lang, 'تم حفظ ملاحظة المدقق - لم يتم تغيير حالة القراءة (للقراءة فقط)', 'Auditor note saved - the reading status was not changed (read-only)'),
     })
   } catch (error) {
     console.error('Reading audit PATCH error:', error)
@@ -185,23 +189,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 }
 
 // Helper: generate reason from rules when not stored
-function generateReasonFromRules(reading: any) {
+function generateReasonFromRules(reading: any, lang: Locale) {
   const hour = new Date(reading.measuredAt).getHours()
   const value = reading.value
-  const isNighttime = hour < 5 || hour > 19
+  const isNighttime = hour < 6 || hour > 19
 
   if (isNighttime && value > 0.5) {
     return {
-      reason: 'قراءة في ساعة غير نهارية مع قيمة إنتاج كبيرة - غير منطقي فيزيائيًا',
+      reason: ruleMessage('NIGHTTIME_PRODUCTION', lang),
       ruleCode: 'NIGHTTIME_PRODUCTION',
       severity: 'critical',
-      details: { hour, value, expectedMax: 0.1, message: 'لا يوجد إشعاع شمسي في هذه الساعة' },
+      details: { hour, value, expectedMax: 0.1, message: pick(lang, 'لا يوجد إشعاع شمسي في هذه الساعة', 'There is no solar irradiance at this hour') },
     }
   }
 
   if (value < 0) {
     return {
-      reason: 'قيمة سالبة لمقياس إنتاج - غير ممكن فيزيائيًا',
+      reason: ruleMessage('NEGATIVE_VALUE', lang),
       ruleCode: 'NEGATIVE_VALUE',
       severity: 'critical',
       details: { value, expectedMin: 0 },
@@ -210,7 +214,7 @@ function generateReasonFromRules(reading: any) {
 
   if (reading.cumulativeValue !== null && reading.cumulativeValue !== undefined) {
     return {
-      reason: 'احتمال وجود قفزة أو انخفاض في القيمة التراكمية',
+      reason: ruleMessage('CUMULATIVE_ANOMALY', lang),
       ruleCode: 'CUMULATIVE_ANOMALY',
       severity: 'high',
       details: { cumulative: reading.cumulativeValue, value: reading.value },
@@ -218,7 +222,7 @@ function generateReasonFromRules(reading: any) {
   }
 
   return {
-    reason: 'القيمة تتجاوز النطاق المتوقع وفق القواعد الإحصائية',
+    reason: ruleMessage('OUT_OF_RANGE', lang),
     ruleCode: 'OUT_OF_RANGE',
     severity: 'medium',
     details: { value: reading.value },

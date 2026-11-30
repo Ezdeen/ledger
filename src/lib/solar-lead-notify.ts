@@ -14,6 +14,7 @@ import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { generateSolarLeadReportHTML } from '@/lib/solar-report-template'
 import { renderHtmlToPdfBuffer } from '@/lib/render-html-to-pdf'
+import { dirOf, pick, resolveLocale } from '@/lib/i18n'
 import type { SolarCalculatorResult } from '@/lib/solar-engine'
 
 export interface SendLeadReportEmailInput {
@@ -32,6 +33,9 @@ export async function sendLeadReportEmail(
   }
 
   const result = lead.resultSnapshot as unknown as SolarCalculatorResult
+  // Report + email language = the language the lead used when submitting the calculator.
+  const lang = resolveLocale(lead.locale)
+  const t = (ar: string, en: string) => pick(lang, ar, en)
   const html = await generateSolarLeadReportHTML({
     id: lead.id,
     reportToken: lead.reportToken,
@@ -46,6 +50,7 @@ export async function sendLeadReportEmail(
     // No request context here (runs outside an HTTP handler) — falls back to
     // APP_URL if set. Cosmetic only, doesn't affect the PDF's validity.
     verifyUrl: `${process.env.APP_URL || ''}/api/public/solar-calculator/report/${lead.reportToken}/pdf`,
+    lang,
   })
 
   const pdfBuffer = await renderHtmlToPdfBuffer(html, `solar-report-email-${lead.id}-${Date.now()}`)
@@ -53,22 +58,21 @@ export async function sendLeadReportEmail(
 
   const sendResult = await sendEmail({
     to: lead.email,
-    subject: `تقرير القرض الأخضر الشمسي الخاص بك — ${lead.fullName}`,
+    subject: `${t('تقرير القرض الأخضر الشمسي الخاص بك', 'Your Solar Green Loan report')} — ${lead.fullName}`,
     html: `
-      <div dir="rtl" style="font-family: Tajawal, Arial, sans-serif; max-width: 560px; margin: 0 auto; color:#1a1a1a;">
+      <div dir="${dirOf(lang)}" style="font-family: Tajawal, Arial, sans-serif; max-width: 560px; margin: 0 auto; color:#1a1a1a;">
         <div style="background: linear-gradient(135deg,#16a34a,#0891b2); color:#fff; padding:20px; border-radius:10px;">
-          <h2 style="margin:0;">تقريرك جاهز يا ${escapeHtmlBasic(lead.fullName)} 🌞</h2>
+          <h2 style="margin:0;">${t(`تقريرك جاهز يا ${escapeHtmlBasic(lead.fullName)}`, `Your report is ready, ${escapeHtmlBasic(lead.fullName)}`)} 🌞</h2>
         </div>
         <p style="line-height:1.8; margin-top:16px;">
-          شكرًا لاستخدامك حاسبة القرض الأخضر الشمسي من Eco Ledger. مرفق لك تقرير PDF كامل
-          يتضمن تفاصيل التمويل، التوفير المتوقع، والأثر البيئي — جاهز لعرضه على البنك أو الجهة الممولة.
+          ${t('شكرًا لاستخدامك حاسبة القرض الأخضر الشمسي من Eco Ledger. مرفق لك تقرير PDF كامل يتضمن تفاصيل التمويل، التوفير المتوقع، والأثر البيئي — جاهز لعرضه على البنك أو الجهة الممولة.', 'Thank you for using the Eco Ledger Solar Green Loan calculator. A full PDF report is attached with the financing details, expected savings and environmental impact, ready to present to your bank or financing institution.')}
         </p>
         <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:14px; margin:16px 0;">
-          <div>صافي التوفير الشهري المتوقع: <strong>${savings} ${result.currency}</strong></div>
-          <div>فترة الاسترداد التقديرية: <strong>${result.cashflow.simplePaybackYears ?? '—'} سنة</strong></div>
+          <div>${t('صافي التوفير الشهري المتوقع', 'Expected net monthly savings')}: <strong>${savings} ${result.currency}</strong></div>
+          <div>${t('فترة الاسترداد التقديرية', 'Estimated payback period')}: <strong>${result.cashflow.simplePaybackYears ?? '—'} ${t('سنة', 'years')}</strong></div>
         </div>
         <p style="font-size:12px; color:#64748b; line-height:1.7;">
-          هذه الأرقام تقديرية لأغراض التخطيط الأولي ولا تشكل عرض تمويل ملزمًا. سيتواصل معك فريقنا قريبًا.
+          ${t('هذه الأرقام تقديرية لأغراض التخطيط الأولي ولا تشكل عرض تمويل ملزمًا. سيتواصل معك فريقنا قريبًا.', 'These figures are estimates for preliminary planning and are not a binding financing offer. Our team will contact you soon.')}
         </p>
       </div>
     `,

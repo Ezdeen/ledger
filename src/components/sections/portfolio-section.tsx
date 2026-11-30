@@ -13,6 +13,7 @@ import {
   Loader2, Save, Info, AlertTriangle, Download, FileClock, Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useLocale } from '@/components/providers/locale-provider'
 
 interface PortfolioMetrics {
   greenProjectsFinanced: number
@@ -74,6 +75,7 @@ interface SavedReport {
 // تلقائيًا)، بخلاف البطاقات الحية أعلاه. هذا هو المرفق الفعلي القابل للتحميل والإرسال
 // لجهة خارجية (بنك/مدقق)، بنفس مبدأ AttestationBatch.
 function SavedReportsList({ refreshKey }: { refreshKey: number }) {
+  const { locale } = useLocale()
   const [reports, setReports] = useState<SavedReport[]>([])
   const [loading, setLoading] = useState(true)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -93,7 +95,7 @@ function SavedReportsList({ refreshKey }: { refreshKey: number }) {
   const handleDownload = async (id: string, title: string) => {
     setDownloadingId(id)
     try {
-      const res = await fetch(`/api/portfolio-reports/${id}/pdf?lang=${locale}`)
+      const res = await fetch(`/api/portfolio-reports/${id}/pdf?lang=${document.documentElement.lang}`)
       if (!res.ok) {
         const d = await res.json().catch(() => null)
         // details يحتوي السبب التقني الفعلي (خطأ Playwright، حقل ناقص في اللقطة...)

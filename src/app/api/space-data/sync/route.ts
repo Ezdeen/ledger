@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { runSpaceDataSync, FetchRun } from '@/lib/space-data/sync'
 import { requirePermission } from '@/lib/authorization'
 import crypto from 'crypto'
+import { localeFromRequest } from '@/lib/i18n'
+import { localizeSyncError } from '@/lib/space-data/error-messages'
 
 // /api/space-data/sync — يشغّل دورة سحب كاملة للبيانات الفضائية لجميع المشاريع.
 //
@@ -40,6 +42,7 @@ async function handleSync(request: NextRequest): Promise<NextResponse> {
     (searchParams.get('run') as FetchRun) || (body?.runLabel as FetchRun) || 'manual'
 
   const summary = await runSpaceDataSync(runLabel, triggeredBy)
+  const lang = localeFromRequest(request)
 
   return NextResponse.json({
     success: true,
@@ -51,9 +54,9 @@ async function handleSync(request: NextRequest): Promise<NextResponse> {
       projectsFailed: summary.projectsFailed,
       observationsCreated: summary.observationsCreated,
       errorsCount: summary.errors.length,
-      errors: summary.errors.slice(0, 20), // تفصيل أول 20 خطأ فقط في الاستجابة المباشرة
+      errors: summary.errors.slice(0, 20).map((e) => ({ ...e, error: localizeSyncError(e.error, lang) })), // تفصيل أول 20 خطأ فقط في الاستجابة المباشرة
       comparisonRun: summary.comparisonRun, // نتيجة تشغيل مقارنة الأرض-الفضاء التلقائية بعد هذه المزامنة
-      comparisonError: summary.comparisonError,
+      comparisonError: summary.comparisonError ? localizeSyncError(summary.comparisonError, lang) : summary.comparisonError,
     },
   })
 }
@@ -64,7 +67,7 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error('Space data sync error (GET):', error)
     return NextResponse.json(
-      { success: false, error: error?.message || 'حدث خطأ أثناء مزامنة البيانات الفضائية' },
+      { success: false, error: error?.message || localizeSyncError('حدث خطأ أثناء مزامنة البيانات الفضائية', localeFromRequest(request)) },
       { status: 500 },
     )
   }
@@ -76,7 +79,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Space data sync error (POST):', error)
     return NextResponse.json(
-      { success: false, error: error?.message || 'حدث خطأ أثناء مزامنة البيانات الفضائية' },
+      { success: false, error: error?.message || localizeSyncError('حدث خطأ أثناء مزامنة البيانات الفضائية', localeFromRequest(request)) },
       { status: 500 },
     )
   }

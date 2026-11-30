@@ -347,14 +347,14 @@ async function runValidationRules(
       check: () => {
         // === PRIORITY 4: Use measuredAt, not current time ===
         const hour = measuredAt.getHours()
-        return (hour < 5 || hour > 19) && value > 0.5 && metricType === 'energy_export_kwh'
+        return (hour < 6 || hour > 19) && value > 0.5 && metricType === 'energy_export_kwh'
       },
       severity: 'high',
       details: {
         measuredAt: measuredAt.toISOString(),
         hour: measuredAt.getHours(),
         value,
-        expected: '< 0.5 kWh at night (hours 20-4)',
+        expected: '< 0.5 kWh at night (hours 20-5)',
       },
     },
     {

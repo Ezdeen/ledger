@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/table'
 import { Zap, Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
+import { useLocale } from '@/components/providers/locale-provider'
 
 interface Snapshot {
   id: string
@@ -41,6 +42,7 @@ interface Props {
 const fmt = (v: number | null, digits = 1) => (v === null || v === undefined ? '—' : v.toFixed(digits))
 
 export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Props) {
+  const { t, intl } = useLocale()
   const [rows, setRows] = useState<Snapshot[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
@@ -66,9 +68,9 @@ export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Pr
         setSummary(d.summary || { total: 0, success: 0, failed: 0 })
         setTotalPages(d.pagination?.totalPages || 1)
       })
-      .catch(() => toast.error('تعذر تحميل لقطات الطقس المرتبطة بقراءات الإنفرتر'))
+      .catch(() => toast.error(t('تعذر تحميل لقطات الطقس المرتبطة بقراءات الإنفرتر', 'Could not load the weather snapshots linked to inverter readings')))
       .finally(() => setLoading(false))
-  }, [projectId, dateFrom, dateTo, status, page])
+  }, [projectId, dateFrom, dateTo, status, page, t])
 
   useEffect(() => { load() }, [load])
 
@@ -79,20 +81,20 @@ export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Pr
           <div>
             <CardTitle className="text-sm flex items-center gap-2">
               <Zap className="h-4 w-4 text-amber-500" />
-              لقطات الطقس عند قراءات الإنفرتر ({summary.total.toLocaleString('ar-SA')})
+              {t('لقطات الطقس عند قراءات الإنفرتر', 'Weather snapshots at inverter readings')} ({summary.total.toLocaleString(intl)})
             </CardTitle>
             <CardDescription className="text-xs">
-              تُسحب تلقائيًا من Open-Meteo عند وصول كل قراءة إنفرتر جديدة، وتُحفظ بوقت السحب.
-              {summary.failed > 0 && ` · ${summary.failed} عملية فاشلة`}
+              {t('تُسحب تلقائيًا من Open-Meteo عند وصول كل قراءة إنفرتر جديدة، وتُحفظ بوقت السحب.', 'Fetched automatically from Open-Meteo whenever a new inverter reading arrives, and stored with the fetch time.')}
+              {summary.failed > 0 && ` · ${summary.failed} ${t('عملية فاشلة', 'failed')}`}
             </CardDescription>
           </div>
           <div className="w-full sm:w-40">
             <Select value={status} onValueChange={(v) => setStatus(v as 'all' | 'success' | 'failed')}>
               <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل الحالات</SelectItem>
-                <SelectItem value="success">الناجحة فقط</SelectItem>
-                <SelectItem value="failed">الفاشلة فقط</SelectItem>
+                <SelectItem value="all">{t('كل الحالات', 'All statuses')}</SelectItem>
+                <SelectItem value="success">{t('الناجحة فقط', 'Successful only')}</SelectItem>
+                <SelectItem value="failed">{t('الفاشلة فقط', 'Failed only')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -101,28 +103,28 @@ export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Pr
       <CardContent className="p-0">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" /> جاري التحميل...
+            <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" /> {t('جاري التحميل...', 'Loading...')}
           </div>
         ) : rows.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
             <Zap className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            لا توجد لقطات بعد. ستظهر هنا مع وصول قراءات الإنفرتر الجديدة.
+            {t('لا توجد لقطات بعد. ستظهر هنا مع وصول قراءات الإنفرتر الجديدة.', 'No snapshots yet. They will appear here as new inverter readings arrive.')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>المشروع</TableHead>
-                  <TableHead>وقت السحب</TableHead>
-                  <TableHead>الحالة</TableHead>
-                  <TableHead>حرارة °C</TableHead>
+                  <TableHead>{t('المشروع', 'Project')}</TableHead>
+                  <TableHead>{t('وقت السحب', 'Fetched at')}</TableHead>
+                  <TableHead>{t('الحالة', 'Status')}</TableHead>
+                  <TableHead>{t('حرارة °C', 'Temp °C')}</TableHead>
                   <TableHead>GHI W/m²</TableHead>
                   <TableHead>DNI W/m²</TableHead>
-                  <TableHead>منتشر W/m²</TableHead>
-                  <TableHead>رطوبة % / غيوم %</TableHead>
-                  <TableHead>رياح m/s</TableHead>
-                  <TableHead>أمطار mm</TableHead>
+                  <TableHead>{t('منتشر W/m²', 'Diffuse W/m²')}</TableHead>
+                  <TableHead>{t('رطوبة % / غيوم %', 'Humidity % / Cloud %')}</TableHead>
+                  <TableHead>{t('رياح m/s', 'Wind m/s')}</TableHead>
+                  <TableHead>{t('أمطار mm', 'Rain mm')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,22 +132,22 @@ export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Pr
                   <TableRow key={r.id}>
                     <TableCell className="text-xs font-medium max-w-[140px] truncate">{r.projectName}</TableCell>
                     <TableCell className="text-xs whitespace-nowrap">
-                      {new Date(r.fetchedAt).toLocaleString('ar-SA')}
+                      {new Date(r.fetchedAt).toLocaleString(intl)}
                       {r.observedAt && (
                         <div className="text-[10px] text-muted-foreground mt-0.5">
-                          قيمة Open-Meteo: {new Date(r.observedAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}
+                          {t('قيمة Open-Meteo', 'Open-Meteo value')}: {new Date(r.observedAt).toLocaleTimeString(intl, { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="text-xs">
                       {r.status === 'success' ? (
                         <Badge variant="outline" className="text-[10px] gap-1 text-emerald-700 border-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" /> ناجح
+                          <CheckCircle2 className="h-3 w-3" /> {t('ناجح', 'Success')}
                         </Badge>
                       ) : (
                         <div>
                           <Badge variant="outline" className="text-[10px] gap-1 text-red-700 border-red-300">
-                            <XCircle className="h-3 w-3" /> فشل
+                            <XCircle className="h-3 w-3" /> {t('فشل', 'Failed')}
                           </Badge>
                           {r.errorMessage && (
                             <div className="text-[10px] text-red-700 mt-0.5 max-w-[160px]">{r.errorMessage}</div>
@@ -169,9 +171,9 @@ export function InverterWeatherSnapshotsCard({ projectId, dateFrom, dateTo }: Pr
       </CardContent>
       {totalPages > 1 && (
         <div className="flex items-center justify-between p-3 border-t">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>السابق</Button>
-          <span className="text-xs text-muted-foreground">صفحة {page} من {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>التالي</Button>
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t('السابق', 'Previous')}</Button>
+          <span className="text-xs text-muted-foreground">{t(`صفحة ${page} من ${totalPages}`, `Page ${page} of ${totalPages}`)}</span>
+          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t('التالي', 'Next')}</Button>
         </div>
       )}
     </Card>

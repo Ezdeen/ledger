@@ -7,6 +7,7 @@
 import crypto from 'crypto'
 import QRCode from 'qrcode'
 import type { SolarCalculatorResult } from './solar-engine'
+import { dirOf, pick, resolveLocale, type Locale } from './i18n'
 
 export interface SolarLeadReportInput {
   id: string
@@ -20,6 +21,7 @@ export interface SolarLeadReportInput {
   createdAt: Date
   result: SolarCalculatorResult
   verifyUrl: string // public URL the QR code / stamp resolves to
+  lang?: Locale // report language (ar | en); defaults to Arabic. Not part of the verification hash.
 }
 
 /**
@@ -58,16 +60,18 @@ const fmtNum = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits:
 
 export async function generateSolarLeadReportHTML(input: SolarLeadReportInput): Promise<string> {
   const { result: r } = input
+  const lang = resolveLocale(input.lang)
+  const t = (ar: string, en: string) => pick(lang, ar, en)
   const verificationHash = computeReportVerificationHash(input)
   const qrCodeDataUrl = await QRCode.toDataURL(input.verifyUrl, { width: 150, margin: 1 })
-  const userTypeLabel = input.userType === 'sme' ? 'منشأة صغيرة/متوسطة (SME)' : 'فرد'
-  const dateLabel = input.createdAt.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })
+  const userTypeLabel = input.userType === 'sme' ? t('منشأة صغيرة/متوسطة (SME)', 'Small/medium enterprise (SME)') : t('فرد', 'Individual')
+  const dateLabel = input.createdAt.toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' })
 
   return `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dirOf(lang)}" lang="${lang}">
 <head>
 <meta charset="UTF-8">
-<title>تقرير القرض الأخضر الشمسي - ${input.fullName}</title>
+<title>${t('تقرير القرض الأخضر الشمسي', 'Solar Green Loan Report')} - ${escapeHtml(input.fullName)}</title>
 <style>
   @page { size: A4; margin: 1.5cm; }
   * { box-sizing: border-box; }
@@ -105,79 +109,79 @@ export async function generateSolarLeadReportHTML(input: SolarLeadReportInput): 
 <body>
   <div class="header">
     <div>
-      <h1>تقرير القرض الأخضر الشمسي — Eco Ledger</h1>
-      <div class="subtitle">تقييم تمويلي وبيئي أولي جاهز للعرض على الجهة الممولة · ${dateLabel}</div>
+      <h1>${t('تقرير القرض الأخضر الشمسي — Eco Ledger', 'Solar Green Loan Report — Eco Ledger')}</h1>
+      <div class="subtitle">${t('تقييم تمويلي وبيئي أولي جاهز للعرض على الجهة الممولة', 'Preliminary financial and environmental assessment, ready to present to the financing institution')} · ${dateLabel}</div>
     </div>
     <div class="stamp">
       <img src="${qrCodeDataUrl}" alt="dMRV Verification Stamp" />
-      <div>ختم توثيق dMRV</div>
+      <div>${t('ختم توثيق dMRV', 'dMRV verification stamp')}</div>
     </div>
   </div>
 
   <div class="disclaimer-box">
-    هذا التقرير تقديري لأغراض التخطيط الأولي فقط ولا يشكل عرض تمويل ملزمًا ولا استشارة مالية أو استثمارية.
-    الأرقام الفعلية تعتمد على دراسة موقع ميدانية ومطابقة عروض المقاولين وشروط الجهة الممولة النهائية.
+    ${t('هذا التقرير تقديري لأغراض التخطيط الأولي فقط ولا يشكل عرض تمويل ملزمًا ولا استشارة مالية أو استثمارية.', 'This report is an estimate for preliminary planning only and is not a binding financing offer or financial or investment advice.')}
+    ${t('الأرقام الفعلية تعتمد على دراسة موقع ميدانية ومطابقة عروض المقاولين وشروط الجهة الممولة النهائية.', 'Actual figures depend on an on-site study, contractor quotes and the financing institution final terms.')}
   </div>
 
   <div class="section">
-    <h2>بيانات مقدّم الطلب</h2>
+    <h2>${t('بيانات مقدّم الطلب', 'Applicant details')}</h2>
     <div class="info-grid">
-      <div class="info-row"><span class="label">الاسم</span><span class="value">${escapeHtml(input.fullName)}</span></div>
-      <div class="info-row"><span class="label">البريد الإلكتروني</span><span class="value">${escapeHtml(input.email)}</span></div>
-      <div class="info-row"><span class="label">نوع العميل</span><span class="value">${userTypeLabel}</span></div>
-      <div class="info-row"><span class="label">${input.userType === 'sme' ? 'اسم المنشأة' : 'الهاتف'}</span><span class="value">${escapeHtml((input.userType === 'sme' ? input.companyName : input.phone) || '—')}</span></div>
+      <div class="info-row"><span class="label">${t('الاسم', 'Name')}</span><span class="value">${escapeHtml(input.fullName)}</span></div>
+      <div class="info-row"><span class="label">${t('البريد الإلكتروني', 'Email')}</span><span class="value">${escapeHtml(input.email)}</span></div>
+      <div class="info-row"><span class="label">${t('نوع العميل', 'Customer type')}</span><span class="value">${userTypeLabel}</span></div>
+      <div class="info-row"><span class="label">${input.userType === 'sme' ? t('اسم المنشأة', 'Company name') : t('الهاتف', 'Phone')}</span><span class="value">${escapeHtml((input.userType === 'sme' ? input.companyName : input.phone) || '—')}</span></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>ملخص القرض الأخضر المقترح</h2>
+    <h2>${t('ملخص القرض الأخضر المقترح', 'Proposed green loan summary')}</h2>
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="label">تكلفة المنظومة التقديرية</div><div class="value">${fmtMoney(r.loan.estimatedSystemCost, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">قيمة القرض المقترح</div><div class="value">${fmtMoney(r.loan.loanAmount, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">القسط الشهري</div><div class="value">${fmtMoney(r.loan.monthlyPMT, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">مدة التمويل</div><div class="value">${r.loan.loanTermYears} سنوات</div></div>
+      <div class="kpi-card"><div class="label">${t('تكلفة المنظومة التقديرية', 'Estimated system cost')}</div><div class="value">${fmtMoney(r.loan.estimatedSystemCost, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('قيمة القرض المقترح', 'Proposed loan amount')}</div><div class="value">${fmtMoney(r.loan.loanAmount, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('القسط الشهري', 'Monthly installment')}</div><div class="value">${fmtMoney(r.loan.monthlyPMT, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('مدة التمويل', 'Financing term')}</div><div class="value">${r.loan.loanTermYears} ${t('سنوات', 'years')}</div></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>المؤشرات المالية</h2>
+    <h2>${t('المؤشرات المالية', 'Financial indicators')}</h2>
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="label">التوفير الشهري</div><div class="value">${fmtMoney(r.cashflow.monthlySavings, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">صافي التدفق الشهري (أثناء القرض)</div><div class="value">${fmtMoney(r.cashflow.netMonthlyCashflowDuringLoan, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">فترة الاسترداد البسيطة</div><div class="value">${r.cashflow.simplePaybackYears ?? '—'} سنة</div></div>
-      <div class="kpi-card"><div class="label">العائد التراكمي (20 سنة)</div><div class="value">${r.cashflow.cumulativeROI20yrPct ?? '—'}%</div></div>
+      <div class="kpi-card"><div class="label">${t('التوفير الشهري', 'Monthly savings')}</div><div class="value">${fmtMoney(r.cashflow.monthlySavings, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('صافي التدفق الشهري (أثناء القرض)', 'Net monthly cash flow (during the loan)')}</div><div class="value">${fmtMoney(r.cashflow.netMonthlyCashflowDuringLoan, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('فترة الاسترداد البسيطة', 'Simple payback period')}</div><div class="value">${r.cashflow.simplePaybackYears ?? '—'} ${t('سنة', 'years')}</div></div>
+      <div class="kpi-card"><div class="label">${t('العائد التراكمي (20 سنة)', 'Cumulative return (20 years)')}</div><div class="value">${r.cashflow.cumulativeROI20yrPct ?? '—'}%</div></div>
     </div>
 
     <div class="compare-grid">
       <div class="compare-card a">
-        <div class="title">السيناريو أ — الوضع الحالي (الشبكة)</div>
-        <div class="value">${fmtMoney(r.scenarios.scenarioA_statusQuo.monthlyCost, r.currency)} / شهريًا</div>
+        <div class="title">${t('السيناريو أ — الوضع الحالي (الشبكة)', 'Scenario A: status quo (grid)')}</div>
+        <div class="value">${fmtMoney(r.scenarios.scenarioA_statusQuo.monthlyCost, r.currency)} ${t('/ شهريًا', '/ month')}</div>
       </div>
-      <div style="font-size: 20px;">←</div>
+      <div style="font-size: 20px;">${t('←', '→')}</div>
       <div class="compare-card b">
-        <div class="title">السيناريو ب — شمسي + قرض أخضر</div>
-        <div class="value">${fmtMoney(r.scenarios.scenarioB_solarLoan.monthlyOutflowYear1, r.currency)} / شهريًا</div>
+        <div class="title">${t('السيناريو ب — شمسي + قرض أخضر', 'Scenario B: solar + green loan')}</div>
+        <div class="value">${fmtMoney(r.scenarios.scenarioB_solarLoan.monthlyOutflowYear1, r.currency)} ${t('/ شهريًا', '/ month')}</div>
       </div>
     </div>
     <div style="text-align:center; font-size: 11px; color: #16a34a; font-weight: 600;">
-      فرق شهري صافٍ: ${fmtMoney(r.scenarios.netMonthlyDelta, r.currency)}
+      ${t('فرق شهري صافٍ:', 'Net monthly difference:')} ${fmtMoney(r.scenarios.netMonthlyDelta, r.currency)}
     </div>
   </div>
 
   <div class="section">
-    <h2>الأثر البيئي وجدوى شهادات الكربون</h2>
+    <h2>${t('الأثر البيئي وجدوى شهادات الكربون', 'Environmental impact and carbon credit potential')}</h2>
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="label">CO₂ متجنَّب سنويًا</div><div class="value">${fmtNum(r.carbon.avoidedCO2TonsPerYear)} طن</div></div>
-      <div class="kpi-card"><div class="label">CO₂ متجنَّب (20 سنة)</div><div class="value">${fmtNum(r.carbon.avoidedCO2TonsLifetime)} طن</div></div>
-      <div class="kpi-card"><div class="label">دخل كربوني محتمل سنويًا</div><div class="value">${fmtMoney(r.carbon.potentialCarbonCreditIncomeAnnual, r.currency)}</div></div>
-      <div class="kpi-card"><div class="label">الإنتاج السنوي التقديري</div><div class="value">${fmtNum(r.carbon.estimatedAnnualProductionKwh)} kWh</div></div>
+      <div class="kpi-card"><div class="label">${t('CO₂ متجنَّب سنويًا', 'CO₂ avoided per year')}</div><div class="value">${fmtNum(r.carbon.avoidedCO2TonsPerYear)} ${t('طن', 'tons')}</div></div>
+      <div class="kpi-card"><div class="label">${t('CO₂ متجنَّب (20 سنة)', 'CO₂ avoided (20 years)')}</div><div class="value">${fmtNum(r.carbon.avoidedCO2TonsLifetime)} ${t('طن', 'tons')}</div></div>
+      <div class="kpi-card"><div class="label">${t('دخل كربوني محتمل سنويًا', 'Potential annual carbon income')}</div><div class="value">${fmtMoney(r.carbon.potentialCarbonCreditIncomeAnnual, r.currency)}</div></div>
+      <div class="kpi-card"><div class="label">${t('الإنتاج السنوي التقديري', 'Estimated annual production')}</div><div class="value">${fmtNum(r.carbon.estimatedAnnualProductionKwh)} kWh</div></div>
     </div>
     <div class="carbon-tags">
-      <span class="tag">🌳 يعادل زراعة ${fmtNum(r.carbon.treesEquivalentPerYear)} شجرة سنويًا</span>
-      <span class="tag">🚗 يعادل إزالة ${fmtNum(r.carbon.carsRemovedEquivalent)} سيارة من الطريق سنويًا</span>
+      <span class="tag">🌳 ${t(`يعادل زراعة ${fmtNum(r.carbon.treesEquivalentPerYear)} شجرة سنويًا`, `Equivalent to planting ${fmtNum(r.carbon.treesEquivalentPerYear)} trees per year`)}</span>
+      <span class="tag">🚗 ${t(`يعادل إزالة ${fmtNum(r.carbon.carsRemovedEquivalent)} سيارة من الطريق سنويًا`, `Equivalent to taking ${fmtNum(r.carbon.carsRemovedEquivalent)} cars off the road per year`)}</span>
     </div>
     <div style="font-size: 9.5px; color: #94a3b8; margin-top: 6px;">
-      * دخل شهادات الكربون تقديري ومرهون بانضمام المشروع لاحقًا لمنصة Eco Ledger dMRV واعتماد جهة تحقق مستقلة.
+      ${t('* دخل شهادات الكربون تقديري ومرهون بانضمام المشروع لاحقًا لمنصة Eco Ledger dMRV واعتماد جهة تحقق مستقلة.', '* Carbon credit income is an estimate and depends on the project later joining the Eco Ledger dMRV platform and being approved by an independent verifier.')}
     </div>
   </div>
 
@@ -186,13 +190,13 @@ export async function generateSolarLeadReportHTML(input: SolarLeadReportInput): 
     <div>
       <div style="font-size:10px; font-weight:700; color:#14532d;">dMRV Blockchain-Ready Verification Stamp</div>
       <div class="hash">SHA-256: ${verificationHash}</div>
-      <div style="font-size:9px; color:#64748b;">رمز التحقق: ${input.id.slice(0, 8).toUpperCase()} · امسح الرمز أو راجع الرابط للتحقق من صحة التقرير</div>
+      <div style="font-size:9px; color:#64748b;">${t('رمز التحقق', 'Verification code')}: ${input.id.slice(0, 8).toUpperCase()} · ${t('امسح الرمز أو راجع الرابط للتحقق من صحة التقرير', 'scan the code or visit the link to verify this report')}</div>
     </div>
   </div>
 
   <div class="footer">
-    Eco Ledger — منصة dMRV رقمية لقياس الأثر البيئي وإصدار تقارير استدامة ESG موثوقة · تم إنشاء هذا التقرير آليًا في ${dateLabel}<br/>
-    جميع القيم بعملة ${r.currency} دون تحويل عملات. هذا التقرير لا يشكل التزامًا بمنح تمويل من أي جهة.
+    ${t('Eco Ledger — منصة dMRV رقمية لقياس الأثر البيئي وإصدار تقارير استدامة ESG موثوقة · تم إنشاء هذا التقرير آليًا في', 'Eco Ledger — a digital dMRV platform for measuring environmental impact and issuing trusted ESG sustainability reports · this report was generated automatically on')} ${dateLabel}<br/>
+    ${t(`جميع القيم بعملة ${r.currency} دون تحويل عملات. هذا التقرير لا يشكل التزامًا بمنح تمويل من أي جهة.`, `All values are in ${r.currency} with no currency conversion. This report is not a commitment to grant financing by any institution.`)}
   </div>
 </body>
 </html>`

@@ -36,7 +36,6 @@ yarn-error.log*
 # vercel
 .vercel
 
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -52,11 +51,10 @@ prompt
 server.log
 # Skills directory
 /skills/
-# --- ����� ������ ����� ---
+# --- Project-specific ignores ---
 .env
 .env.*
 !.env.example
-*.log
 *.patch
 *.db
 *.db-*
@@ -70,6 +68,4 @@ start-eco.ps1
 .next-verification/
 .next/
 
-.next/
-.next-verification/
 node_modules/

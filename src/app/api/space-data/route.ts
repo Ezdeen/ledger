@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requirePermission } from '@/lib/authorization'
+import { localeFromRequest } from '@/lib/i18n'
+import { localizeSyncError } from '@/lib/space-data/error-messages'
 
 // GET /api/space-data — يعيد قائمة القراءات الفضائية مجمّعة: صف واحد لكل (مشروع + تاريخ)
 // يحتوي أعمدة CDSE (NDVI/EVI/NO2...) وOpen-Meteo Solar (GHI/حرارة/رياح...) معًا.
@@ -12,6 +14,7 @@ import { requirePermission } from '@/lib/authorization'
 //   sortDir     — asc | desc (افتراضي: desc)
 //   page, pageSize
 export async function GET(request: NextRequest) {
+  const lang = localeFromRequest(request)
   try {
     const auth = await requirePermission('reading:read')
     if (!auth.authorized) return auth.response
@@ -216,11 +219,13 @@ export async function GET(request: NextRequest) {
         observationsCreated: r.observationsCreated,
         projectsOk: r.projectsOk,
         projectsFailed: r.projectsFailed,
-        errors: r.errorSummary ? JSON.parse(r.errorSummary) : [],
+        errors: (r.errorSummary ? (JSON.parse(r.errorSummary) as Array<{ projectId: string; projectName: string; source: string; error: string }>) : []).map(
+          (e) => ({ ...e, error: localizeSyncError(e.error, lang) }),
+        ),
       })),
     })
   } catch (error: any) {
     console.error('Space data GET error:', error)
-    return NextResponse.json({ error: error?.message || 'حدث خطأ أثناء جلب البيانات' }, { status: 500 })
+    return NextResponse.json({ error: error?.message || localizeSyncError('حدث خطأ أثناء جلب البيانات', lang) }, { status: 500 })
   }
 }

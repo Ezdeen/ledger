@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/middleware-utils'
 import { generateSolarLeadReportHTML } from '@/lib/solar-report-template'
 import { renderHtmlToPdfBuffer } from '@/lib/render-html-to-pdf'
+import { isLocale, localeFromRequest, pick } from '@/lib/i18n'
 import type { SolarCalculatorResult } from '@/lib/solar-engine'
 
 interface Params {
@@ -18,6 +19,9 @@ interface Params {
 // src/lib/solar-lead-notify.ts uses, so the downloaded copy and the emailed
 // copy are always byte-identical.
 export async function GET(request: NextRequest, { params }: Params) {
+  // Error messages follow ?lang= / the language cookie; the PDF itself prefers ?lang=, then the
+  // language the lead chose when submitting the calculator, then the cookie.
+  const reqLang = localeFromRequest(request)
   try {
     const rateCheck = checkRateLimit(request, RATE_LIMITS.solarCalculatorPdf, 'solar-pdf')
     if (!rateCheck.allowed && rateCheck.response) {
@@ -29,14 +33,16 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const { token } = await params
     if (!token || token.length < 20) {
-      return NextResponse.json({ error: 'رابط غير صالح' }, { status: 400 })
+      return NextResponse.json({ error: pick(reqLang, 'رابط غير صالح', 'Invalid link') }, { status: 400 })
     }
 
     const lead = await db.solarCalculatorLead.findUnique({ where: { reportToken: token } })
     if (!lead) {
-      return NextResponse.json({ error: 'التقرير غير موجود' }, { status: 404 })
+      return NextResponse.json({ error: pick(reqLang, 'التقرير غير موجود', 'Report not found') }, { status: 404 })
     }
 
+    const explicitLang = request.nextUrl.searchParams.get('lang')
+    const lang = isLocale(explicitLang) ? explicitLang : isLocale(lead.locale) ? lead.locale : reqLang
     const origin = request.nextUrl.origin
     const html = await generateSolarLeadReportHTML({
       id: lead.id,
@@ -50,6 +56,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       createdAt: lead.createdAt,
       result: lead.resultSnapshot as unknown as SolarCalculatorResult,
       verifyUrl: `${origin}/api/public/solar-calculator/report/${lead.reportToken}/pdf`,
+      lang,
     })
 
     const pdfBuffer = await renderHtmlToPdfBuffer(html, `solar-report-${lead.id}-${Date.now()}`)
@@ -68,6 +75,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     })
   } catch (error) {
     console.error('Solar calculator PDF error:', error)
-    return NextResponse.json({ error: 'تعذّر توليد التقرير' }, { status: 500 })
+    return NextResponse.json({ error: pick(reqLang, 'تعذّر توليد التقرير', 'Could not generate the report') }, { status: 500 })
   }
 }

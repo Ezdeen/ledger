@@ -138,11 +138,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // === فحص منطقية القيمة التراكمية ===
-    // عداد المياه التراكمي لا يمكن إلا أن يبقى ثابتًا (لا استهلاك) أو يزيد — لا يمكن أبدًا أن
-    // ينخفض، وتحت التشغيل الطبيعي يُفترض أن يزيد بين القراءات المتتالية. قيمة تراكمية متطابقة
-    // تمامًا مع القراءة السابقة عادة ما تدل على مشكلة بمصدر البيانات (مثل إعادة إرسال n8n لبيانات
-    // قديمة/تجريبية) وليس قراءة عداد فعلية، لذا تُعلَّم للمراجعة بدل قبولها كمُتحقَّق منها تلقائيًا.
+    // === فحص منطقية القراءة والعداد التراكمي ===
     const previousReading = await db.energyReading.findFirst({
       where: {
         deviceId: deviceId || undefined,
@@ -153,19 +149,57 @@ export async function POST(request: NextRequest) {
       select: { cumulativeValue: true, measuredAt: true },
     })
 
-    let cumulativeAnomaly: { reason: string; ruleCode: string; severity: string } | null = null
-    if (previousReading && previousReading.cumulativeValue !== null && previousReading.cumulativeValue !== undefined) {
-      if (cumulativeM3 < previousReading.cumulativeValue) {
-        cumulativeAnomaly = {
-          reason: `القيمة التراكمية (${cumulativeM3} م³) أقل من القراءة السابقة (${previousReading.cumulativeValue} م³) بتاريخ ${previousReading.measuredAt.toISOString()} — هذا غير ممكن فيزيائياً لعداد مياه تراكمي إلا في حال استبدال العداد`,
+    let anomaly: { reason: string; ruleCode: string; severity: string } | null = null
+
+    // 1) عدم تطابق الهاش
+    if (hashMatchStatus === 'mismatch') {
+      anomaly = {
+        reason: 'عدم تطابق الهاش المرسل من n8n مع الهاش المحسوب بالمنصة',
+        ruleCode: 'HASH_MISMATCH',
+        severity: 'critical',
+      }
+    }
+
+    // 2) القيم السالبة
+    if (!anomaly && (intervalVolumeM3 < 0 || cumulativeM3 < 0)) {
+      anomaly = {
+        reason: `قيمة استهلاك مياه سالبة (${intervalVolumeM3} م³) — غير ممكن فيزيائياً`,
+        ruleCode: 'NEGATIVE_VALUE',
+        severity: 'critical',
+      }
+    }
+
+    // 3) تدفق مياه لحظي مرتفع بشكل غير معقول
+    if (!anomaly && intervalVolumeM3 > 500) {
+      anomaly = {
+        reason: `تدفق مياه مرتفع بشكل غير معتاد (${intervalVolumeM3} م³) — يستدعي مراجعة عداد المياه الذكي`,
+        ruleCode: 'WATER_FLOW_SPIKE',
+        severity: 'high',
+      }
+    }
+
+    // 4) فحص العداد التراكمي وتطابق الفرق
+    if (!anomaly && previousReading && previousReading.cumulativeValue !== null && previousReading.cumulativeValue !== undefined) {
+      const prevCum = previousReading.cumulativeValue
+      const cumulativeDelta = cumulativeM3 - prevCum
+
+      if (cumulativeM3 < prevCum) {
+        anomaly = {
+          reason: `القيمة التراكمية (${cumulativeM3} م³) أقل من القراءة السابقة (${prevCum} م³) بتاريخ ${previousReading.measuredAt.toISOString()} — هذا غير ممكن فيزيائياً لعداد مياه تراكمي إلا في حال استبدال العداد`,
           ruleCode: 'CUMULATIVE_DECREASED',
           severity: 'critical',
         }
-      } else if (cumulativeM3 === previousReading.cumulativeValue) {
-        cumulativeAnomaly = {
-          reason: `القيمة التراكمية (${cumulativeM3} م³) مطابقة تماماً للقراءة السابقة بتاريخ ${previousReading.measuredAt.toISOString()} — لا استهلاك مياه مُسجَّل، يُحتمل خلل بمصدر البيانات أو توقف العداد/المضخة`,
+      } else if (cumulativeM3 === prevCum && intervalVolumeM3 > 0.05) {
+        anomaly = {
+          reason: `القيمة التراكمية (${cumulativeM3} م³) مطابقة تماماً للقراءة السابقة بتاريخ ${previousReading.measuredAt.toISOString()} رغم استهلاك مُبلَّغ (${intervalVolumeM3} م³) — يُحتمل خلل بمصدر البيانات أو توقف العداد/المضخة`,
           ruleCode: 'CUMULATIVE_UNCHANGED',
           severity: 'medium',
+        }
+      } else if (cumulativeDelta >= 0 && intervalVolumeM3 > cumulativeDelta + 0.1) {
+        anomaly = {
+          reason: `الاستهلاك اللحظي المُبلَّغ (${intervalVolumeM3} م³) أكبر من الزيادة في العداد التراكمي (${cumulativeDelta} م³) مقارنة بالقراءة السابقة (${prevCum} م³) — تناقض غير ممكن فيزيائياً`,
+          ruleCode: 'CUMULATIVE_DELTA_MISMATCH',
+          severity: 'critical',
         }
       }
     }
@@ -183,19 +217,16 @@ export async function POST(request: NextRequest) {
         unit: 'm3',
         cumulativeValue: cumulativeM3,
         sourceEventId: `${serialNumber}:${measuredAt.toISOString()}`,
-        qualityStatus: hashMatchStatus === 'mismatch' ? 'suspect' : cumulativeAnomaly ? 'suspect' : 'validated',
-        validationStatus: hashMatchStatus === 'mismatch' ? 'invalid' : cumulativeAnomaly ? 'invalid' : 'valid',
+        qualityStatus: anomaly ? 'suspect' : 'validated',
+        validationStatus: anomaly ? 'invalid' : 'valid',
         canonicalPayloadHash: checkHash,
         n8nProvidedHash: n8nHash,
         hashMatchStatus,
         hederaTransactionId,
         hederaConsensusAt: hederaConsensusAt || null,
-        // عدم تطابق الهاش له الأولوية باعتباره القضية الأشد خطورة/الأكثر ارتباطًا بالأمان عند تزامن الاثنين
-        suspectReason: hashMatchStatus === 'mismatch'
-          ? 'عدم تطابق الهاش المرسل من n8n مع الهاش المحسوب بالمنصة'
-          : cumulativeAnomaly?.reason || null,
-        suspectRuleCode: hashMatchStatus === 'mismatch' ? 'HASH_MISMATCH' : cumulativeAnomaly?.ruleCode || null,
-        suspectSeverity: hashMatchStatus === 'mismatch' ? 'critical' : cumulativeAnomaly?.severity || null,
+        suspectReason: anomaly?.reason || null,
+        suspectRuleCode: anomaly?.ruleCode || null,
+        suspectSeverity: anomaly?.severity || null,
       },
     })
 
@@ -210,8 +241,8 @@ export async function POST(request: NextRequest) {
         action: 'reading.ingest_attested',
         resource: 'energy_reading',
         resourceId: reading.id,
-        result: hashMatchStatus === 'match' && !cumulativeAnomaly ? 'success' : 'failure',
-        metadata: JSON.stringify({ serialNumber, hederaTransactionId, hashMatchStatus, cumulativeAnomaly: cumulativeAnomaly?.ruleCode || null }),
+        result: hashMatchStatus === 'match' && !anomaly ? 'success' : 'failure',
+        metadata: JSON.stringify({ serialNumber, hederaTransactionId, hashMatchStatus, anomaly: anomaly?.ruleCode || null }),
       },
     }).catch(() => {})
 
@@ -222,8 +253,11 @@ export async function POST(request: NextRequest) {
         hashMatchStatus,
         checkHash,
         hederaTransactionId,
-        cumulativeCheck: cumulativeAnomaly
-          ? { status: 'anomaly', ruleCode: cumulativeAnomaly.ruleCode, reason: cumulativeAnomaly.reason }
+        cumulativeCheck: anomaly
+          ? { status: 'anomaly', ruleCode: anomaly.ruleCode, reason: anomaly.reason }
+          : { status: 'ok' },
+        validationCheck: anomaly
+          ? { status: 'anomaly', ruleCode: anomaly.ruleCode, reason: anomaly.reason }
           : { status: 'ok' },
       },
       { status: 201 },
