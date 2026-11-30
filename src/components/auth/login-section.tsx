@@ -123,10 +123,7 @@ const ECO_STYLES = `
   overflow: hidden;
   color: var(--eco-fg);
   color-scheme: dark;
-  background:
-    radial-gradient(ellipse at 12% 10%, #397e60 0%, transparent 52%),
-    radial-gradient(ellipse at 90% 90%, #286b70 0%, transparent 48%),
-    linear-gradient(135deg, #225f4d, var(--eco-bg));
+  background-color: var(--eco-bg);
   -webkit-font-smoothing: antialiased;
 }
 .eco-auth,
@@ -148,6 +145,24 @@ const ECO_STYLES = `
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+}
+.eco-auth .eco-backdrop-image {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  object-fit: cover;
+  object-position: center;
+}
+.eco-auth .eco-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 52, 43, .14) 0%,
+    rgba(16, 52, 43, .22) 60%,
+    rgba(12, 40, 33, .42) 100%
+  );
 }
 .eco-auth .eco-aurora {
   position: absolute;
@@ -775,26 +790,33 @@ const ECO_STYLES = `
   justify-content: center;
   gap: .45rem;
   margin: 1.1rem auto 0;
-  padding: .55rem 1rem;
+  padding: .6rem 1.15rem;
   max-width: fit-content;
   border-radius: 999px;
-  border: 1px solid rgba(154, 215, 116, .45);
-  background: rgba(46, 150, 112, .16);
-  color: #eaf7e0;
-  font-size: .72rem;
+  border: 1px solid rgba(213, 255, 229, .38);
+  background: rgba(20, 62, 51, .84);
+  backdrop-filter: blur(10px);
+  color: #f0fff5;
+  font-size: .74rem;
+  font-weight: 500;
   text-decoration: none;
   text-align: center;
+  box-shadow: 0 8px 24px -10px rgba(7, 37, 30, .45);
   transition: background .2s ease, transform .2s ease;
 }
 .eco-auth .eco-solar-calc-cta:hover {
-  background: rgba(46, 150, 112, .28);
+  background: rgba(28, 84, 68, .92);
   transform: translateY(-1px);
 }
 .eco-auth .eco-footer {
   position: relative;
-  width: 100%;
-  margin: 0;
-  color: #d1e7d8;
+  width: fit-content;
+  margin: 0 auto;
+  padding: .35rem .9rem;
+  border-radius: 999px;
+  background: rgba(16, 52, 43, .68);
+  backdrop-filter: blur(8px);
+  color: #e6f7ec;
   text-align: center;
   font-size: .7rem;
   line-height: 1.8;
@@ -1397,11 +1419,12 @@ return (
       <style>{ECO_STYLES}</style>
 
 <div className="eco-backdrop" aria-hidden="true">
-        <div className="eco-aurora eco-aurora-a" />
-        <div className="eco-aurora eco-aurora-b" />
-        <div className="eco-grid" />
-        <NetworkField paused={animationPaused} />
-        <div className="eco-horizon" />
+        <img
+          src="/assets/aistudio/image_2f1588fd.png"
+          alt=""
+          className="eco-backdrop-image"
+        />
+        <div className="eco-backdrop-scrim" />
       </div>
 
 <div className="eco-toolbar">
