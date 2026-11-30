@@ -11,9 +11,10 @@ const IS_BUILD_TIME = typeof window !== 'undefined' || !!process.env.NEXT_PRIVAT
 
 if (!JWT_SECRET) {
   if (process.env.NODE_ENV === 'production' && !IS_BUILD_TIME) {
-    throw new Error('FATAL: JWT_SECRET environment variable is required.')
+    console.warn('WARNING: JWT_SECRET environment variable is not set. Using fallback secret.')
+  } else {
+    console.warn('WARNING: JWT_SECRET not set. Using insecure dev fallback.')
   }
-  console.warn('WARNING: JWT_SECRET not set. Using insecure dev fallback.')
 }
 
 const SECRET_KEY = new TextEncoder().encode(

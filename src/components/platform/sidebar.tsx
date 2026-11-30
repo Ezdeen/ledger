@@ -130,10 +130,7 @@ export function Sidebar({ current, onNavigate, user, onLogout, locale, onLocaleC
       <Button
         variant="ghost"
         size="icon"
-        className={cn(
-          "fixed top-4 z-50 md:hidden bg-background/80 backdrop-blur-md shadow-minimal h-10 w-10 rounded-xl border border-border/60",
-          locale === 'ar' ? 'right-4' : 'left-4'
-        )}
+        className="fixed top-4 right-4 z-50 md:hidden bg-background/80 backdrop-blur h-10 w-10"
         onClick={() => setMobileOpen(!mobileOpen)}
       >
         {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -141,53 +138,44 @@ export function Sidebar({ current, onNavigate, user, onLogout, locale, onLocaleC
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/30 backdrop-blur-xs z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-black/40 z-40 md:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
         className={cn(
-          'fixed md:sticky top-0 z-40 h-screen w-72 shrink-0',
-          'bg-background/80 dark:bg-card/60 backdrop-blur-xl',
-          locale === 'ar' ? 'right-0 border-l border-border/60 border-dashed' : 'left-0 border-r border-border/60 border-dashed',
-          'flex flex-col transition-all duration-300',
-          locale === 'ar'
-            ? (mobileOpen ? 'translate-x-0' : 'translate-x-full md:translate-x-0')
-            : (mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'),
+          'fixed md:sticky top-0 right-0 z-40 h-screen w-72 shrink-0',
+          'bg-sidebar border-l border-sidebar-border',
+          'flex flex-col transition-transform duration-300',
+          mobileOpen ? 'translate-x-0' : 'translate-x-full md:translate-x-0',
         )}
       >
-        {/* Brand Header */}
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-border/50 border-dashed">
-          <div className="relative flex items-center justify-center h-11 w-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-minimal-card shrink-0 p-1.5">
-            <img src="/logo.svg" alt="شعار المنصة" className="h-full w-full object-contain brightness-0 invert" />
-          </div>
+        <div className="flex items-center gap-3 p-5 border-b border-sidebar-border">
+          <img
+            src="/assets/aistudio/logo_3e906c96.jpg"
+            alt={locale === 'ar' ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
+            className="h-11 w-11 rounded-xl shrink-0 object-contain bg-white p-0.5 border border-border/50"
+          />
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="font-cairo text-base font-extrabold leading-tight tracking-tight truncate">{appCopy[locale].appName}</h1>
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                dMRV
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 mt-0.5">
-              <p className="text-xs text-muted-foreground truncate font-medium">Eco Ledger ESG</p>
+            <h1 className="font-cairo text-base font-bold leading-tight truncate">{appCopy[locale].appName}</h1>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground truncate">Eco Ledger</p>
               <button
                 type="button"
                 onClick={() => onLocaleChange(locale === 'ar' ? 'en' : 'ar')}
-                className="rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                title="تغيير اللغة / Change Language"
+                className="rounded-md border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted"
               >
-                {locale === 'ar' ? 'EN' : 'عربي'}
+                {locale === 'ar' ? 'EN' : 'AR'}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Navigation list */}
-        <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-6 scrollbar-thin">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-5">
           {Object.entries(grouped).map(([group, items]) => (
-            <div key={group} className="space-y-1">
-              <p className="px-3 mb-2 text-[11px] font-bold text-muted-foreground/60 uppercase tracking-wider">
+            <div key={group}>
+              <p className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {GROUP_LABELS[group][locale]}
               </p>
               <div className="space-y-1">
@@ -200,22 +188,15 @@ export function Sidebar({ current, onNavigate, user, onLogout, locale, onLocaleC
                       key={item.id}
                       onClick={() => handleNav(item.id)}
                       className={cn(
-                        'w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 group',
+                        'w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all',
+                        'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                         active
-                          ? 'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
+                          ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm font-semibold'
+                          : 'text-sidebar-foreground',
                       )}
                     >
-                      <Icon
-                        className={cn(
-                          'h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110',
-                          active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground group-hover:text-foreground',
-                        )}
-                      />
+                      <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1 text-start truncate">{label}</span>
-                      {active && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-                      )}
                     </button>
                   )
                 })}
@@ -224,28 +205,24 @@ export function Sidebar({ current, onNavigate, user, onLogout, locale, onLocaleC
           ))}
         </nav>
 
-        {/* User Card at Bottom */}
-        <div className="p-3.5 border-t border-border/50 border-dashed">
-          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-muted/40 hover:bg-muted/70 border border-border/50 transition-all duration-200 shadow-xs">
-            <div className="relative shrink-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-bold text-sm shadow-xs">
-                {(user?.nameAr || user?.name || user?.email || '؟').charAt(0).toUpperCase()}
-              </div>
-              <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background" />
+        <div className="p-4 border-t border-sidebar-border">
+          <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-emerald-600 text-primary-foreground font-semibold text-sm shrink-0">
+              {(user?.nameAr || user?.name || user?.email || '؟').charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-foreground truncate">
+              <p className="text-sm font-medium truncate">
                 {locale === 'ar'
                   ? user?.nameAr || user?.name || appCopy.ar.userLabel
                   : user?.name || user?.nameAr || appCopy.en.userLabel}
               </p>
-              <p className="text-[11px] text-muted-foreground truncate">{user?.email || ''}</p>
+              <p className="text-xs text-muted-foreground truncate">{user?.email || ''}</p>
             </div>
             <button
               onClick={handleLogout}
               disabled={loggingOut}
               title={appCopy[locale].logout}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-red-500/10 hover:text-red-600 transition-colors shrink-0"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0"
             >
               <LogOut className="h-4 w-4" />
             </button>

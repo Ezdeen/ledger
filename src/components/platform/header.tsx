@@ -39,7 +39,7 @@ export function Header({ title, subtitle, lastUpdated, onRefresh, locale, onLoca
   }, [locale])
 
   return (
-    <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b">
+    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
       <div className="flex items-center gap-4 px-4 md:px-6 py-3">
         <div className="flex-1 min-w-0 ps-12 md:ps-0">
           <h2 className="font-cairo text-lg md:text-xl font-bold truncate">{title}</h2>

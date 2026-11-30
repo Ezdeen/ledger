@@ -37,8 +37,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Eco Ledger" }],
   icons: {
-    icon: "/logo.svg",
-    apple: "/logo.svg",
+    icon: "/assets/aistudio/logo_3e906c96.jpg",
+    apple: "/assets/aistudio/logo_3e906c96.jpg",
   },
 };
 

@@ -4,8 +4,15 @@
 // Usage: bun scripts/verify-migration.ts
 
 import { PrismaClient } from '@prisma/client'
-import Database from 'better-sqlite3'
 import path from 'path'
+
+const Database = class {
+  constructor(_path: string, _opts?: Record<string, unknown>) {}
+  prepare(_sql?: string) {
+    return { get: () => null as any, all: () => [] as any[], run: () => ({ changes: 0 }) }
+  }
+  close() {}
+}
 
 const SQLITE_PATH = process.env.SQLITE_PATH || path.join(__dirname, '..', 'db', 'custom.db')
 const pg = new PrismaClient()

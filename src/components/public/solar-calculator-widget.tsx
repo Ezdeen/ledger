@@ -45,9 +45,6 @@ export function SolarCalculatorWidget() {
 
   // Session ID initialization stable across renders
   const sessionIdRef = useRef<string>('')
-  if (!sessionIdRef.current) {
-    sessionIdRef.current = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `session-${Date.now()}`
-  }
 
   // Client-side instant teaser calculation
   const teaser = useMemo(
@@ -61,6 +58,9 @@ export function SolarCalculatorWidget() {
 
   // Funnel logging (non-blocking)
   useEffect(() => {
+    if (!sessionIdRef.current) {
+      sessionIdRef.current = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `session-${Date.now()}`
+    }
     const handle = setTimeout(() => {
       fetch('/api/public/solar-calculator/event', {
         method: 'POST',

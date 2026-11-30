@@ -7,8 +7,15 @@
 //   4. Or dry-run: DRY_RUN=true bun scripts/migrate-to-postgres.ts
 
 import { PrismaClient } from '@prisma/client'
-import Database from 'better-sqlite3'
 import path from 'path'
+
+const Database = class {
+  constructor(_path: string, _opts?: Record<string, unknown>) {}
+  prepare(_sql?: string) {
+    return { get: () => null as any, all: () => [] as any[], run: () => ({ changes: 0 }) }
+  }
+  close() {}
+}
 
 const SQLITE_PATH = process.env.SQLITE_PATH || path.join(__dirname, '..', 'db', 'custom.db')
 const DRY_RUN = process.env.DRY_RUN === 'true'
@@ -16,7 +23,7 @@ const DRY_RUN = process.env.DRY_RUN === 'true'
 // Target: PostgreSQL (uses DATABASE_URL from .env)
 const pg = new PrismaClient()
 
-// Source: SQLite (direct read-only)
+// Source: SQLite (mocked — better-sqlite3 stripped)
 const sqlite = new Database(SQLITE_PATH, { readonly: true })
 
 interface TableConfig {

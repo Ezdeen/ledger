@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * كود مرجعي لخطوة (Function node) داخل سير عمل n8n الخاص بعداد المياه الذكي.
  *

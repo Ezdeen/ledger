@@ -170,25 +170,3 @@
 .glow-error {
   box-shadow: 0 0 8px oklch(0.577 0.245 27.325 / 0.4);
 }
-
-/* Minimal UI Kit signature shadows */
-.shadow-minimal {
-  box-shadow: 0 0 2px 0 rgba(145, 158, 171, 0.2), 0 12px 24px -4px rgba(145, 158, 171, 0.12);
-}
-.dark .shadow-minimal {
-  box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.5), 0 12px 24px -4px rgba(0, 0, 0, 0.24);
-}
-
-.shadow-minimal-card {
-  box-shadow: 0 0 2px 0 rgba(145, 158, 171, 0.2), 0 8px 16px -2px rgba(145, 158, 171, 0.08);
-}
-.dark .shadow-minimal-card {
-  box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.4), 0 8px 16px -2px rgba(0, 0, 0, 0.2);
-}
-
-.shadow-minimal-dropdown {
-  box-shadow: 0 0 2px 0 rgba(145, 158, 171, 0.24), -20px 20px 40px -4px rgba(145, 158, 171, 0.24);
-}
-.dark .shadow-minimal-dropdown {
-  box-shadow: 0 0 2px 0 rgba(0, 0, 0, 0.5), -20px 20px 40px -4px rgba(0, 0, 0, 0.4);
-}
