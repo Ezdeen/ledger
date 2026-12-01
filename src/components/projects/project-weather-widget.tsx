@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale } from '@/components/providers/locale-provider'
 import { Sun, Thermometer, Droplets, Cloud, Wind, RefreshCw, AlertCircle } from 'lucide-react'
 
 interface LiveWeatherData {
@@ -35,6 +36,7 @@ interface ProjectWeatherWidgetProps {
  * up front, since this is a live pass-through call to an external API.
  */
 export function ProjectWeatherWidget({ projectId, latitude, longitude }: ProjectWeatherWidgetProps) {
+  const { t } = useLocale()
   const [data, setData] = useState<LiveWeatherResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -49,13 +51,13 @@ export function ProjectWeatherWidget({ projectId, latitude, longitude }: Project
       const res = await fetch(`/api/projects/${projectId}/live-weather`)
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error || 'تعذّر جلب بيانات الطقس')
+        setError(json.error || t('تعذّر جلب بيانات الطقس', 'Could not fetch weather data'))
         setData(null)
         return
       }
       setData(json)
     } catch {
-      setError('تعذّر الاتصال بخدمة الطقس')
+      setError(t('تعذّر الاتصال بخدمة الطقس', 'Could not reach the weather service'))
       setData(null)
     } finally {
       setLoading(false)
@@ -74,21 +76,21 @@ export function ProjectWeatherWidget({ projectId, latitude, longitude }: Project
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-1.5 text-[10px] text-sky-700 dark:text-sky-400 font-medium">
           <Sun className="h-3 w-3" />
-          <span>الطقس والإشعاع الشمسي (مباشر)</span>
+          <span>{t('الطقس والإشعاع الشمسي (مباشر)', 'Weather & solar irradiance (live)')}</span>
         </div>
         <button
           type="button"
           onClick={load}
           disabled={loading}
           className="text-sky-600 dark:text-sky-400 hover:opacity-70 disabled:opacity-40"
-          title="تحديث"
+          title={t('تحديث', 'Refresh')}
         >
           <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {loading && !data && (
-        <p className="text-[10px] text-muted-foreground">جارِ التحميل...</p>
+        <p className="text-[10px] text-muted-foreground">{t('جارِ التحميل...', 'Loading...')}</p>
       )}
 
       {error && !loading && (

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2, Trash2, AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useLocale } from '@/components/providers/locale-provider'
 
 interface DeleteProjectDialogProps {
   open: boolean
@@ -23,6 +24,7 @@ interface DeleteProjectDialogProps {
 }
 
 export function DeleteProjectDialog({ open, onOpenChange, project, onDeleted }: DeleteProjectDialogProps) {
+  const { t } = useLocale()
   const [loading, setLoading] = useState(false)
 
   const handleDelete = async () => {
@@ -34,15 +36,15 @@ export function DeleteProjectDialog({ open, onOpenChange, project, onDeleted }: 
       const data = await res.json()
 
       if (!res.ok) {
-        toast.error(data.error || 'فشل حذف المشروع')
+        toast.error(data.error || t('فشل حذف المشروع', 'Failed to delete the project'))
         return
       }
 
-      toast.success('تم حذف المشروع بنجاح')
+      toast.success(t('تم حذف المشروع بنجاح', 'Project deleted successfully'))
       onOpenChange(false)
       onDeleted()
     } catch (err) {
-      toast.error('حدث خطأ في الاتصال')
+      toast.error(t('حدث خطأ في الاتصال', 'A connection error occurred'))
     } finally {
       setLoading(false)
     }
@@ -54,26 +56,32 @@ export function DeleteProjectDialog({ open, onOpenChange, project, onDeleted }: 
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-red-600">
             <AlertTriangle className="h-5 w-5" />
-            تأكيد حذف المشروع
+            {t('تأكيد حذف المشروع', 'Confirm project deletion')}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            هل أنت متأكد من حذف المشروع{' '}
+            {t('هل أنت متأكد من حذف المشروع', 'Are you sure you want to delete the project')}{' '}
             <strong className="text-foreground">
               {project?.nameAr || project?.name}
             </strong>{' '}
-            ({project?.code})؟
+            ({project?.code}){t('؟', '?')}
             <br />
             <br />
-            سيتم حذف جميع البيانات المرتبطة به نهائيًا: المواقع، الأصول، الأجهزة، القراءات، الحسابات، التقارير، الحالات، والإشعارات.
+            {t(
+              'سيتم حذف جميع البيانات المرتبطة به نهائيًا: المواقع، الأصول، الأجهزة، القراءات، الحسابات، التقارير، الحالات، والإشعارات.',
+              'All associated data will be permanently deleted: sites, assets, devices, readings, calculations, reports, cases, and notifications.',
+            )}
             <br />
             <br />
             <span className="text-red-600 font-medium">
-              ⚠️ ملاحظة: لا يمكن حذف المشاريع التي تحتوي على توثيقات Hedera أو وحدات أثر لضمان سلامة السجل. يمكنك إيقاف المشروع بدلاً من حذفه.
+              {t(
+                '⚠️ ملاحظة: لا يمكن حذف المشاريع التي تحتوي على توثيقات Hedera أو وحدات أثر لضمان سلامة السجل. يمكنك إيقاف المشروع بدلاً من حذفه.',
+                '⚠️ Note: Projects with Hedera attestations or impact units cannot be deleted, to preserve the integrity of the record. You can suspend the project instead of deleting it.',
+              )}
             </span>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>إلغاء</AlertDialogCancel>
+          <AlertDialogCancel disabled={loading}>{t('إلغاء', 'Cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={loading}
@@ -82,12 +90,12 @@ export function DeleteProjectDialog({ open, onOpenChange, project, onDeleted }: 
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 me-1 animate-spin" />
-                جاري الحذف...
+                {t('جاري الحذف...', 'Deleting...')}
               </>
             ) : (
               <>
                 <Trash2 className="h-4 w-4 me-1" />
-                نعم، احذف المشروع
+                {t('نعم، احذف المشروع', 'Yes, delete the project')}
               </>
             )}
           </AlertDialogAction>

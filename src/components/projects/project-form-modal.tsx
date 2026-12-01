@@ -17,6 +17,7 @@ import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, MapPin, Cpu, User, Phone, DollarSign, Building2, TreePine, Radio, Wifi, Droplet, Plus, Trash2, Gauge } from 'lucide-react'
 import { toast } from 'sonner'
+import { useLocale } from '@/components/providers/locale-provider'
 import { ProjectFundersManager } from './project-funders-manager'
 import { ProjectBaselineCalculator } from './project-baseline-calculator'
 
@@ -95,65 +96,80 @@ interface ProjectFormModalProps {
 }
 
 const COUNTRIES = [
-  { code: 'SA', name: 'السعودية', cities: ['الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'أبها', 'تبوك', 'بريدة', 'خميس مشيط'] },
-  { code: 'AE', name: 'الإمارات', cities: ['دبي', 'أبوظبي', 'الشارقة', 'العين', 'رأس الخيمة'] },
-  { code: 'QA', name: 'قطر', cities: ['الدوحة', 'الريان', 'أم صلال'] },
-  { code: 'KW', name: 'الكويت', cities: ['الكويت', 'الجهراء', 'حولي'] },
-  { code: 'BH', name: 'البحرين', cities: ['المنامة', 'المحرق', 'الرفاع'] },
-  { code: 'OM', name: 'عُمان', cities: ['مسقط', 'صلالة', 'نزوى'] },
-  { code: 'EG', name: 'مصر', cities: ['القاهرة', 'الإسكندرية', 'أسوان', 'الأقصر'] },
-  { code: 'JO', name: 'الأردن', cities: ['عمّان', 'الزرقاء', 'العقبة'] },
-  { code: 'PS', name: 'فلسطين', cities: ['رام الله', 'غزة', 'الخليل', 'نابلس', 'بيت لحم', 'جنين', 'أريحا', 'طولكرم', 'قلقيلية'] },
+  { code: 'SA', name: 'السعودية', nameEn: 'Saudi Arabia', cities: ['الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'أبها', 'تبوك', 'بريدة', 'خميس مشيط'] },
+  { code: 'AE', name: 'الإمارات', nameEn: 'United Arab Emirates', cities: ['دبي', 'أبوظبي', 'الشارقة', 'العين', 'رأس الخيمة'] },
+  { code: 'QA', name: 'قطر', nameEn: 'Qatar', cities: ['الدوحة', 'الريان', 'أم صلال'] },
+  { code: 'KW', name: 'الكويت', nameEn: 'Kuwait', cities: ['الكويت', 'الجهراء', 'حولي'] },
+  { code: 'BH', name: 'البحرين', nameEn: 'Bahrain', cities: ['المنامة', 'المحرق', 'الرفاع'] },
+  { code: 'OM', name: 'عُمان', nameEn: 'Oman', cities: ['مسقط', 'صلالة', 'نزوى'] },
+  { code: 'EG', name: 'مصر', nameEn: 'Egypt', cities: ['القاهرة', 'الإسكندرية', 'أسوان', 'الأقصر'] },
+  { code: 'JO', name: 'الأردن', nameEn: 'Jordan', cities: ['عمّان', 'الزرقاء', 'العقبة'] },
+  { code: 'PS', name: 'فلسطين', nameEn: 'Palestine', cities: ['رام الله', 'غزة', 'الخليل', 'نابلس', 'بيت لحم', 'جنين', 'أريحا', 'طولكرم', 'قلقيلية'] },
 ]
 
+// City values are stored in Arabic; this map is used for display in English only.
+const CITY_EN: Record<string, string> = {
+  'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'الدمام': 'Dammam', 'مكة المكرمة': 'Makkah', 'المدينة المنورة': 'Madinah',
+  'أبها': 'Abha', 'تبوك': 'Tabuk', 'بريدة': 'Buraidah', 'خميس مشيط': 'Khamis Mushait',
+  'دبي': 'Dubai', 'أبوظبي': 'Abu Dhabi', 'الشارقة': 'Sharjah', 'العين': 'Al Ain', 'رأس الخيمة': 'Ras Al Khaimah',
+  'الدوحة': 'Doha', 'الريان': 'Al Rayyan', 'أم صلال': 'Umm Salal',
+  'الكويت': 'Kuwait City', 'الجهراء': 'Al Jahra', 'حولي': 'Hawalli',
+  'المنامة': 'Manama', 'المحرق': 'Muharraq', 'الرفاع': 'Riffa',
+  'مسقط': 'Muscat', 'صلالة': 'Salalah', 'نزوى': 'Nizwa',
+  'القاهرة': 'Cairo', 'الإسكندرية': 'Alexandria', 'أسوان': 'Aswan', 'الأقصر': 'Luxor',
+  'عمّان': 'Amman', 'الزرقاء': 'Zarqa', 'العقبة': 'Aqaba',
+  'رام الله': 'Ramallah', 'غزة': 'Gaza', 'الخليل': 'Hebron', 'نابلس': 'Nablus', 'بيت لحم': 'Bethlehem',
+  'جنين': 'Jenin', 'أريحا': 'Jericho', 'طولكرم': 'Tulkarm', 'قلقيلية': 'Qalqilya',
+}
+
 const PROJECT_TYPES = [
-  { code: 'grid_tied', name: 'نظام طاقة شمسية مرتبط بالشبكة', desc: 'Grid-Tied - يصدّر الفائض للشبكة', icon: '🔌', needsInverter: true, needsBattery: false, isAfforestation: false, isSmartIrrigation: false },
-  { code: 'hybrid', name: 'نظام طاقة شمسية هجين', desc: 'Hybrid - مرتبط بالشبكة + بطاريات تخزين', icon: '⚡', needsInverter: true, needsBattery: true, isAfforestation: false, isSmartIrrigation: false },
-  { code: 'off_grid', name: 'نظام طاقة شمسية مستقل (بطاريات)', desc: 'Off-Grid - منفصل عن الشبكة، يعتمد على البطاريات', icon: '🔋', needsInverter: true, needsBattery: true, isAfforestation: false, isSmartIrrigation: false },
-  { code: 'afforestation', name: 'مشروع تشجير', desc: 'Afforestation - زراعة الأشجار مع مستشعرات IoT', icon: '🌳', needsInverter: false, needsBattery: false, isAfforestation: true, isSmartIrrigation: false },
-  { code: 'smart_irrigation', name: 'مشروع الري الذكي', desc: 'Smart Irrigation - عدادات مياه + شبكة مجسات رطوبة + بيانات فضائية', icon: '💧', needsInverter: false, needsBattery: false, isAfforestation: false, isSmartIrrigation: true },
+  { code: 'grid_tied', name: 'نظام طاقة شمسية مرتبط بالشبكة', nameEn: 'Grid-tied solar power system', desc: 'Grid-Tied - يصدّر الفائض للشبكة', descEn: 'Grid-Tied — exports surplus power to the grid', icon: '🔌', needsInverter: true, needsBattery: false, isAfforestation: false, isSmartIrrigation: false },
+  { code: 'hybrid', name: 'نظام طاقة شمسية هجين', nameEn: 'Hybrid solar power system', desc: 'Hybrid - مرتبط بالشبكة + بطاريات تخزين', descEn: 'Hybrid — grid-connected + storage batteries', icon: '⚡', needsInverter: true, needsBattery: true, isAfforestation: false, isSmartIrrigation: false },
+  { code: 'off_grid', name: 'نظام طاقة شمسية مستقل (بطاريات)', nameEn: 'Off-grid solar power system (batteries)', desc: 'Off-Grid - منفصل عن الشبكة، يعتمد على البطاريات', descEn: 'Off-Grid — independent of the grid, relies on batteries', icon: '🔋', needsInverter: true, needsBattery: true, isAfforestation: false, isSmartIrrigation: false },
+  { code: 'afforestation', name: 'مشروع تشجير', nameEn: 'Afforestation project', desc: 'Afforestation - زراعة الأشجار مع مستشعرات IoT', descEn: 'Afforestation — tree planting with IoT sensors', icon: '🌳', needsInverter: false, needsBattery: false, isAfforestation: true, isSmartIrrigation: false },
+  { code: 'smart_irrigation', name: 'مشروع الري الذكي', nameEn: 'Smart irrigation project', desc: 'Smart Irrigation - عدادات مياه + شبكة مجسات رطوبة + بيانات فضائية', descEn: 'Smart Irrigation — water meters + soil-moisture sensor network + space data', icon: '💧', needsInverter: false, needsBattery: false, isAfforestation: false, isSmartIrrigation: true },
 ]
 
 const INVERTER_TYPES = [
-  { code: 'string', name: 'String Inverter - إنفرتر سلسلة', desc: 'مناسب للمشاريع الصغيرة والمتوسطة' },
-  { code: 'central', name: 'Central Inverter - إنفرتر مركزي', desc: 'مناسب لمحطات الطاقة الكبيرة' },
-  { code: 'micro', name: 'Microinverter - إنفرتر مصغّر', desc: 'إنفرتر لكل لوح، مناسب للأسطح' },
-  { code: 'hybrid', name: 'Hybrid Inverter - إنفرتر هجين', desc: 'يدعم تخزين البطاريات' },
-  { code: 'battery', name: 'Battery Inverter - إنفرتر بطاريات', desc: 'مخصص لأنظمة التخزين' },
+  { code: 'string', name: 'String Inverter - إنفرتر سلسلة', nameEn: 'String Inverter', desc: 'مناسب للمشاريع الصغيرة والمتوسطة', descEn: 'Suitable for small and medium projects' },
+  { code: 'central', name: 'Central Inverter - إنفرتر مركزي', nameEn: 'Central Inverter', desc: 'مناسب لمحطات الطاقة الكبيرة', descEn: 'Suitable for large power plants' },
+  { code: 'micro', name: 'Microinverter - إنفرتر مصغّر', nameEn: 'Microinverter', desc: 'إنفرتر لكل لوح، مناسب للأسطح', descEn: 'One inverter per panel, suited to rooftops' },
+  { code: 'hybrid', name: 'Hybrid Inverter - إنفرتر هجين', nameEn: 'Hybrid Inverter', desc: 'يدعم تخزين البطاريات', descEn: 'Supports battery storage' },
+  { code: 'battery', name: 'Battery Inverter - إنفرتر بطاريات', nameEn: 'Battery Inverter', desc: 'مخصص لأنظمة التخزين', descEn: 'Dedicated to storage systems' },
 ]
 
 const WATER_METER_TYPES = [
-  { code: 'ultrasonic', name: 'عداد فوق صوتي - Ultrasonic', desc: 'دقة عالية، بدون أجزاء متحركة، الأنسب لأنظمة dMRV' },
-  { code: 'electromagnetic', name: 'عداد مغناطيسي - Electromagnetic', desc: 'دقة عالية، مناسب للمياه المعالجة/الموصلة كهربائياً' },
-  { code: 'mechanical_pulse', name: 'عداد ميكانيكي بخرج نبضي - Mechanical (Pulse Output)', desc: 'الأكثر شيوعاً، يحتاج مُحوّل نبضي لإرسال القراءات رقميًا' },
-  { code: 'turbine', name: 'عداد توربيني - Turbine', desc: 'مناسب لمعدلات التدفق العالية' },
+  { code: 'ultrasonic', name: 'عداد فوق صوتي - Ultrasonic', nameEn: 'Ultrasonic meter', desc: 'دقة عالية، بدون أجزاء متحركة، الأنسب لأنظمة dMRV', descEn: 'High accuracy, no moving parts, best suited to dMRV systems' },
+  { code: 'electromagnetic', name: 'عداد مغناطيسي - Electromagnetic', nameEn: 'Electromagnetic meter', desc: 'دقة عالية، مناسب للمياه المعالجة/الموصلة كهربائياً', descEn: 'High accuracy, suited to treated / electrically conductive water' },
+  { code: 'mechanical_pulse', name: 'عداد ميكانيكي بخرج نبضي - Mechanical (Pulse Output)', nameEn: 'Mechanical meter (pulse output)', desc: 'الأكثر شيوعاً، يحتاج مُحوّل نبضي لإرسال القراءات رقميًا', descEn: 'Most common; needs a pulse converter to send readings digitally' },
+  { code: 'turbine', name: 'عداد توربيني - Turbine', nameEn: 'Turbine meter', desc: 'مناسب لمعدلات التدفق العالية', descEn: 'Suitable for high flow rates' },
 ]
 
 const IOT_SENSOR_TYPES = [
-  { code: 'soil_moisture', name: 'رطوبة التربة - Soil Moisture', desc: 'قياس نسبة الرطوبة في التربة' },
-  { code: 'temperature', name: 'درجة الحرارة - Temperature', desc: 'قياس حرارة التربة والهواء' },
-  { code: 'humidity', name: 'الرطوبة الجوية - Humidity', desc: 'قياس رطوبة الهواء المحيط' },
-  { code: 'co2', name: 'ثاني أكسيد الكربون - CO₂', desc: 'قياس امتصاص CO₂ من الأشجار' },
-  { code: 'growth', name: 'معدل النمو - Growth', desc: 'قياس نمو الأشجار والقطر' },
-  { code: 'leaf_wetness', name: 'رطوبة الأوراق - Leaf Wetness', desc: 'كشف الأمراض النباتية' },
-  { code: 'ph', name: 'حموضة التربة - pH', desc: 'قياس درجة حموضة التربة' },
-  { code: 'ec', name: 'التوصيل الكهربائي - EC', desc: 'قياس ملوحة التربة' },
+  { code: 'soil_moisture', name: 'رطوبة التربة - Soil Moisture', nameEn: 'Soil moisture', desc: 'قياس نسبة الرطوبة في التربة', descEn: 'Measures soil moisture content' },
+  { code: 'temperature', name: 'درجة الحرارة - Temperature', nameEn: 'Temperature', desc: 'قياس حرارة التربة والهواء', descEn: 'Measures soil and air temperature' },
+  { code: 'humidity', name: 'الرطوبة الجوية - Humidity', nameEn: 'Humidity', desc: 'قياس رطوبة الهواء المحيط', descEn: 'Measures ambient air humidity' },
+  { code: 'co2', name: 'ثاني أكسيد الكربون - CO₂', nameEn: 'Carbon dioxide (CO₂)', desc: 'قياس امتصاص CO₂ من الأشجار', descEn: 'Measures CO₂ absorption by trees' },
+  { code: 'growth', name: 'معدل النمو - Growth', nameEn: 'Growth rate', desc: 'قياس نمو الأشجار والقطر', descEn: 'Measures tree growth and trunk diameter' },
+  { code: 'leaf_wetness', name: 'رطوبة الأوراق - Leaf Wetness', nameEn: 'Leaf wetness', desc: 'كشف الأمراض النباتية', descEn: 'Detects plant diseases' },
+  { code: 'ph', name: 'حموضة التربة - pH', nameEn: 'Soil acidity (pH)', desc: 'قياس درجة حموضة التربة', descEn: 'Measures soil pH' },
+  { code: 'ec', name: 'التوصيل الكهربائي - EC', nameEn: 'Electrical conductivity (EC)', desc: 'قياس ملوحة التربة', descEn: 'Measures soil salinity' },
 ]
 
 const IOT_PROTOCOLS = [
-  { code: 'lora', name: 'LoRaWAN - مسافات طويلة، استهلاك منخفض' },
-  { code: 'wifi', name: 'WiFi - شبكة محلية' },
-  { code: 'gsm', name: 'GSM/4G - شبكة خلوية' },
-  { code: 'nb_iot', name: 'NB-IoT - إنترنت الأشياء بشبكة خلوية' },
-  { code: 'sigfox', name: 'Sigfox - شبكة LPWAN' },
-  { code: 'zigbee', name: 'Zigbee - شبكة شبكية قصيرة المدى' },
+  { code: 'lora', name: 'LoRaWAN - مسافات طويلة، استهلاك منخفض', nameEn: 'LoRaWAN — long range, low power' },
+  { code: 'wifi', name: 'WiFi - شبكة محلية', nameEn: 'WiFi — local network' },
+  { code: 'gsm', name: 'GSM/4G - شبكة خلوية', nameEn: 'GSM/4G — cellular network' },
+  { code: 'nb_iot', name: 'NB-IoT - إنترنت الأشياء بشبكة خلوية', nameEn: 'NB-IoT — cellular IoT network' },
+  { code: 'sigfox', name: 'Sigfox - شبكة LPWAN', nameEn: 'Sigfox — LPWAN network' },
+  { code: 'zigbee', name: 'Zigbee - شبكة شبكية قصيرة المدى', nameEn: 'Zigbee — short-range mesh network' },
 ]
 
 const IOT_DATA_FREQUENCIES = [
-  { code: 'realtime', name: 'كل 5 دقائق (وقت حقيقي)' },
-  { code: 'hourly', name: 'كل ساعة' },
-  { code: 'daily', name: 'يوميًا' },
-  { code: 'weekly', name: 'أسبوعيًا' },
+  { code: 'realtime', name: 'كل 5 دقائق (وقت حقيقي)', nameEn: 'Every 5 minutes (real time)' },
+  { code: 'hourly', name: 'كل ساعة', nameEn: 'Hourly' },
+  { code: 'daily', name: 'يوميًا', nameEn: 'Daily' },
+  { code: 'weekly', name: 'أسبوعيًا', nameEn: 'Weekly' },
 ]
 
 const TREE_SPECIES_EXAMPLES = [
@@ -167,56 +183,67 @@ const TREE_SPECIES_EXAMPLES = [
   'اللوز (Prunus dulcis)',
 ]
 
+const TREE_SPECIES_EXAMPLES_EN = [
+  'Sidr (Ziziphus spina-christi)',
+  'Ghaf (Prosopis cineraria)',
+  'Athel tamarisk (Tamarix)',
+  'Samar (Acacia tortilis)',
+  'Juniper (Juniperus)',
+  'Olive (Olea europaea)',
+  'Date palm (Phoenix dactylifera)',
+  'Almond (Prunus dulcis)',
+]
+
 const CROP_TYPES = [
-  { code: 'tomato', name: 'طماطم' },
-  { code: 'date_palm', name: 'نخيل التمر' },
-  { code: 'wheat', name: 'قمح' },
-  { code: 'alfalfa', name: 'برسيم' },
-  { code: 'citrus', name: 'حمضيات' },
-  { code: 'olive', name: 'زيتون' },
-  { code: 'potato', name: 'بطاطس' },
-  { code: 'cucumber', name: 'خيار' },
-  { code: 'pepper', name: 'فلفل' },
-  { code: 'onion', name: 'بصل' },
-  { code: 'other', name: 'أخرى' },
+  { code: 'tomato', name: 'طماطم', nameEn: 'Tomato' },
+  { code: 'date_palm', name: 'نخيل التمر', nameEn: 'Date palm' },
+  { code: 'wheat', name: 'قمح', nameEn: 'Wheat' },
+  { code: 'alfalfa', name: 'برسيم', nameEn: 'Alfalfa' },
+  { code: 'citrus', name: 'حمضيات', nameEn: 'Citrus' },
+  { code: 'olive', name: 'زيتون', nameEn: 'Olive' },
+  { code: 'potato', name: 'بطاطس', nameEn: 'Potato' },
+  { code: 'cucumber', name: 'خيار', nameEn: 'Cucumber' },
+  { code: 'pepper', name: 'فلفل', nameEn: 'Pepper' },
+  { code: 'onion', name: 'بصل', nameEn: 'Onion' },
+  { code: 'other', name: 'أخرى', nameEn: 'Other' },
 ]
 
 const IRRIGATION_METHODS = [
-  { code: 'drip', name: 'ري بالتنقيط - Drip', desc: 'الأعلى كفاءة (~90%)' },
-  { code: 'subsurface', name: 'ري تحت سطحي - Subsurface', desc: 'كفاءة عالية جدًا (~92%)' },
-  { code: 'sprinkler', name: 'رشاشات - Sprinkler', desc: 'كفاءة متوسطة (~75%)' },
-  { code: 'pivot', name: 'محوري - Center Pivot', desc: 'كفاءة جيدة (~80%)' },
-  { code: 'surface', name: 'ري سطحي/غمر - Surface', desc: 'الأقل كفاءة (~60%)' },
+  { code: 'drip', name: 'ري بالتنقيط - Drip', nameEn: 'Drip irrigation', desc: 'الأعلى كفاءة (~90%)', descEn: 'Highest efficiency (~90%)' },
+  { code: 'subsurface', name: 'ري تحت سطحي - Subsurface', nameEn: 'Subsurface irrigation', desc: 'كفاءة عالية جدًا (~92%)', descEn: 'Very high efficiency (~92%)' },
+  { code: 'sprinkler', name: 'رشاشات - Sprinkler', nameEn: 'Sprinkler', desc: 'كفاءة متوسطة (~75%)', descEn: 'Medium efficiency (~75%)' },
+  { code: 'pivot', name: 'محوري - Center Pivot', nameEn: 'Center pivot', desc: 'كفاءة جيدة (~80%)', descEn: 'Good efficiency (~80%)' },
+  { code: 'surface', name: 'ري سطحي/غمر - Surface', nameEn: 'Surface / flood irrigation', desc: 'الأقل كفاءة (~60%)', descEn: 'Lowest efficiency (~60%)' },
 ]
 
 const SOIL_TYPES = [
-  { code: 'sandy', name: 'رملية' },
-  { code: 'sandy_loam', name: 'رملية طينية' },
-  { code: 'loamy', name: 'طميية' },
-  { code: 'clay_loam', name: 'طينية طميية' },
-  { code: 'clay', name: 'طينية' },
-  { code: 'silty', name: 'غرينية' },
+  { code: 'sandy', name: 'رملية', nameEn: 'Sandy' },
+  { code: 'sandy_loam', name: 'رملية طينية', nameEn: 'Sandy loam' },
+  { code: 'loamy', name: 'طميية', nameEn: 'Loamy' },
+  { code: 'clay_loam', name: 'طينية طميية', nameEn: 'Clay loam' },
+  { code: 'clay', name: 'طينية', nameEn: 'Clay' },
+  { code: 'silty', name: 'غرينية', nameEn: 'Silty' },
 ]
 
 const WATER_SOURCE_TYPES = [
-  { code: 'well', name: 'بئر جوفي' },
-  { code: 'municipal', name: 'شبكة المياه العامة' },
-  { code: 'desalination', name: 'تحلية مياه' },
-  { code: 'treated_wastewater', name: 'مياه معالجة (صرف صحي)' },
-  { code: 'canal', name: 'قناة/ترعة ري' },
+  { code: 'well', name: 'بئر جوفي', nameEn: 'Groundwater well' },
+  { code: 'municipal', name: 'شبكة المياه العامة', nameEn: 'Municipal water network' },
+  { code: 'desalination', name: 'تحلية مياه', nameEn: 'Desalination' },
+  { code: 'treated_wastewater', name: 'مياه معالجة (صرف صحي)', nameEn: 'Treated wastewater' },
+  { code: 'canal', name: 'قناة/ترعة ري', nameEn: 'Irrigation canal' },
 ]
 
 const CURRENCIES = [
-  { code: 'SAR', name: 'ريال سعودي' },
-  { code: 'AED', name: 'درهم إماراتي' },
-  { code: 'QAR', name: 'ريال قطري' },
-  { code: 'KWD', name: 'دينار كويتي' },
-  { code: 'BHD', name: 'دينار بحريني' },
-  { code: 'OMR', name: 'ريال عماني' },
-  { code: 'EGP', name: 'جنيه مصري' },
-  { code: 'JOD', name: 'دينار أردني' },
-  { code: 'ILS', name: 'شيكل إسرائيلي' },
-  { code: 'USD', name: 'دولار أمريكي' },
+  { code: 'SAR', name: 'ريال سعودي', nameEn: 'Saudi riyal' },
+  { code: 'AED', name: 'درهم إماراتي', nameEn: 'UAE dirham' },
+  { code: 'QAR', name: 'ريال قطري', nameEn: 'Qatari riyal' },
+  { code: 'KWD', name: 'دينار كويتي', nameEn: 'Kuwaiti dinar' },
+  { code: 'BHD', name: 'دينار بحريني', nameEn: 'Bahraini dinar' },
+  { code: 'OMR', name: 'ريال عماني', nameEn: 'Omani rial' },
+  { code: 'EGP', name: 'جنيه مصري', nameEn: 'Egyptian pound' },
+  { code: 'JOD', name: 'دينار أردني', nameEn: 'Jordanian dinar' },
+  { code: 'ILS', name: 'شيكل إسرائيلي', nameEn: 'Israeli shekel' },
+  { code: 'USD', name: 'دولار أمريكي', nameEn: 'US dollar' },
 ]
 
 const EMPTY_FORM: ProjectFormData = {
@@ -268,6 +295,7 @@ const EMPTY_FORM: ProjectFormData = {
 }
 
 export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: ProjectFormModalProps) {
+  const { t } = useLocale()
   const [form, setForm] = useState<ProjectFormData>(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -359,76 +387,76 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {}
 
-    if (!form.name.trim()) newErrors.name = 'اسم المشروع مطلوب'
-    if (!form.code.trim()) newErrors.code = 'رمز المشروع مطلوب'
-    if (!form.country) newErrors.country = 'الدولة مطلوبة'
+    if (!form.name.trim()) newErrors.name = t('اسم المشروع مطلوب', 'Project name is required')
+    if (!form.code.trim()) newErrors.code = t('رمز المشروع مطلوب', 'Project code is required')
+    if (!form.country) newErrors.country = t('الدولة مطلوبة', 'Country is required')
 
     // City validation
     if (!form.city) {
-      newErrors.city = 'المدينة مطلوبة'
+      newErrors.city = t('المدينة مطلوبة', 'City is required')
     } else if (form.city === '__other__' && !form.cityOther.trim()) {
-      newErrors.cityOther = 'يرجى إدخال اسم المدينة'
+      newErrors.cityOther = t('يرجى إدخال اسم المدينة', 'Please enter the city name')
     }
 
     if (!form.latitude.trim()) {
-      newErrors.latitude = 'عرض الموقع مطلوب'
+      newErrors.latitude = t('عرض الموقع مطلوب', 'Latitude is required')
     } else {
       const lat = parseFloat(form.latitude)
       if (isNaN(lat) || lat < -90 || lat > 90) {
-        newErrors.latitude = 'العرض يجب أن يكون بين -90 و 90'
+        newErrors.latitude = t('العرض يجب أن يكون بين -90 و 90', 'Latitude must be between -90 and 90')
       }
     }
 
     if (!form.longitude.trim()) {
-      newErrors.longitude = 'طول الموقع مطلوب'
+      newErrors.longitude = t('طول الموقع مطلوب', 'Longitude is required')
     } else {
       const lng = parseFloat(form.longitude)
       if (isNaN(lng) || lng < -180 || lng > 180) {
-        newErrors.longitude = 'الطول يجب أن يكون بين -180 و 180'
+        newErrors.longitude = t('الطول يجب أن يكون بين -180 و 180', 'Longitude must be between -180 and 180')
       }
     }
 
     // Type-specific validation
-    const projectType = PROJECT_TYPES.find((t) => t.code === form.projectType)
+    const projectType = PROJECT_TYPES.find((pt) => pt.code === form.projectType)
     if (projectType?.needsInverter) {
-      if (!form.inverterSerial.trim()) newErrors.inverterSerial = 'سيريال نمبر الإنفرتر مطلوب لمشاريع الطاقة الشمسية'
-      if (!form.inverterType) newErrors.inverterType = 'نوع الإنفرتر مطلوب'
+      if (!form.inverterSerial.trim()) newErrors.inverterSerial = t('سيريال نمبر الإنفرتر مطلوب لمشاريع الطاقة الشمسية', 'Inverter serial number is required for solar projects')
+      if (!form.inverterType) newErrors.inverterType = t('نوع الإنفرتر مطلوب', 'Inverter type is required')
       if (form.capacityKwp && (isNaN(parseFloat(form.capacityKwp)) || parseFloat(form.capacityKwp) <= 0)) {
-        newErrors.capacityKwp = 'القدرة يجب أن تكون رقمًا موجبًا'
+        newErrors.capacityKwp = t('القدرة يجب أن تكون رقمًا موجبًا', 'Capacity must be a positive number')
       }
     }
 
     if (projectType?.isAfforestation) {
-      if (!form.treeSpecies.trim()) newErrors.treeSpecies = 'نوع الأشجار مطلوب لمشاريع التشجير'
+      if (!form.treeSpecies.trim()) newErrors.treeSpecies = t('نوع الأشجار مطلوب لمشاريع التشجير', 'Tree species is required for afforestation projects')
       if (!form.treeCount || parseInt(form.treeCount) <= 0) {
-        newErrors.treeCount = 'عدد الأشجار يجب أن يكون رقمًا موجبًا'
+        newErrors.treeCount = t('عدد الأشجار يجب أن يكون رقمًا موجبًا', 'Tree count must be a positive number')
       }
       if (!form.plantedAreaM2 || parseFloat(form.plantedAreaM2) <= 0) {
-        newErrors.plantedAreaM2 = 'المساحة المزروعة يجب أن تكون رقمًا موجبًا'
+        newErrors.plantedAreaM2 = t('المساحة المزروعة يجب أن تكون رقمًا موجبًا', 'Planted area must be a positive number')
       }
-      if (!form.plantingDate) newErrors.plantingDate = 'تاريخ الزراعة مطلوب'
+      if (!form.plantingDate) newErrors.plantingDate = t('تاريخ الزراعة مطلوب', 'Planting date is required')
       // IoT sensor is optional but if serial provided, type is required
       if (form.iotSensorSerial && !form.iotSensorType) {
-        newErrors.iotSensorType = 'نوع المستشعر مطلوب عند إدخال سيريال'
+        newErrors.iotSensorType = t('نوع المستشعر مطلوب عند إدخال سيريال', 'Sensor type is required when a serial number is entered')
       }
     }
 
     if (projectType?.isSmartIrrigation) {
-      if (!form.waterMeterSerial.trim()) newErrors.waterMeterSerial = 'سيريال نمبر عداد المياه الذكي مطلوب لمشاريع الري الذكي'
-      if (!form.waterMeterType) newErrors.waterMeterType = 'نوع عداد المياه مطلوب'
-      if (!form.cropType) newErrors.cropType = 'نوع المحصول مطلوب لمشاريع الري الذكي'
+      if (!form.waterMeterSerial.trim()) newErrors.waterMeterSerial = t('سيريال نمبر عداد المياه الذكي مطلوب لمشاريع الري الذكي', 'Smart water meter serial number is required for smart irrigation projects')
+      if (!form.waterMeterType) newErrors.waterMeterType = t('نوع عداد المياه مطلوب', 'Water meter type is required')
+      if (!form.cropType) newErrors.cropType = t('نوع المحصول مطلوب لمشاريع الري الذكي', 'Crop type is required for smart irrigation projects')
       if (!form.irrigatedAreaM2 || parseFloat(form.irrigatedAreaM2) <= 0) {
-        newErrors.irrigatedAreaM2 = 'المساحة المروية يجب أن تكون رقمًا موجبًا'
+        newErrors.irrigatedAreaM2 = t('المساحة المروية يجب أن تكون رقمًا موجبًا', 'Irrigated area must be a positive number')
       }
-      if (!form.irrigationMethod) newErrors.irrigationMethod = 'طريقة الري مطلوبة'
-      if (!form.soilType) newErrors.soilType = 'نوع التربة مطلوب'
-      if (!form.waterSourceType) newErrors.waterSourceType = 'مصدر المياه مطلوب'
+      if (!form.irrigationMethod) newErrors.irrigationMethod = t('طريقة الري مطلوبة', 'Irrigation method is required')
+      if (!form.soilType) newErrors.soilType = t('نوع التربة مطلوب', 'Soil type is required')
+      if (!form.waterSourceType) newErrors.waterSourceType = t('مصدر المياه مطلوب', 'Water source is required')
       if (form.dailyWaterBudgetM3 && parseFloat(form.dailyWaterBudgetM3) < 0) {
-        newErrors.dailyWaterBudgetM3 = 'الموازنة اليومية يجب أن تكون رقمًا موجبًا'
+        newErrors.dailyWaterBudgetM3 = t('الموازنة اليومية يجب أن تكون رقمًا موجبًا', 'Daily budget must be a positive number')
       }
       // شبكة مجسات الرطوبة اختيارية، لكن إن أُدخل سيريال المجس الأول يجب تحديد نوعه
       if (form.iotSensorSerial && !form.iotSensorType) {
-        newErrors.iotSensorType = 'نوع المستشعر مطلوب عند إدخال سيريال'
+        newErrors.iotSensorType = t('نوع المستشعر مطلوب عند إدخال سيريال', 'Sensor type is required when a serial number is entered')
       }
     }
 
@@ -436,15 +464,15 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
     if (projectType?.isAfforestation || projectType?.isSmartIrrigation) {
       form.additionalIotSensors.forEach((sensor, index) => {
         if (!sensor.serial.trim()) {
-          newErrors[`additionalIotSensor_${index}_type`] = 'سيريال المستشعر مطلوب'
+          newErrors[`additionalIotSensor_${index}_type`] = t('سيريال المستشعر مطلوب', 'Sensor serial number is required')
         } else if (!sensor.sensorType) {
-          newErrors[`additionalIotSensor_${index}_type`] = 'نوع المستشعر مطلوب'
+          newErrors[`additionalIotSensor_${index}_type`] = t('نوع المستشعر مطلوب', 'Sensor type is required')
         }
       })
     }
 
     if (form.sponsorPhone && form.sponsorPhone.length < 6) {
-      newErrors.sponsorPhone = 'رقم الهاتف غير صحيح'
+      newErrors.sponsorPhone = t('رقم الهاتف غير صحيح', 'Invalid phone number')
     }
 
     setErrors(newErrors)
@@ -455,7 +483,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
     e.preventDefault()
 
     if (!validate()) {
-      toast.error('يرجى تصحيح الأخطاء في النموذج')
+      toast.error(t('يرجى تصحيح الأخطاء في النموذج', 'Please correct the errors in the form'))
       return
     }
 
@@ -545,7 +573,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
 
       if (!res.ok) {
         // عرض الخطأ بشكل مفصّل: اجمع رسالة الخادم + اسم الحقل إن وُجد
-        const serverError = data?.error || data?.message || 'فشل حفظ المشروع'
+        const serverError = data?.error || data?.message || t('فشل حفظ المشروع', 'Failed to save the project')
         const fieldName = data?.field as string | undefined
 
         if (fieldName && errors[fieldName] === undefined) {
@@ -576,7 +604,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
       onSaved()
 
       if (isEditMode) {
-        toast.success('تم تحديث المشروع بنجاح')
+        toast.success(t('تم تحديث المشروع بنجاح', 'Project updated successfully'))
         onOpenChange(false)
       } else {
         // لا نغلق النافذة بعد إنشاء مشروع جديد: نبقيها مفتوحة وننتقل لوضع
@@ -585,15 +613,15 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
         const newId = data?.project?.id || data?.id
         if (newId) {
           setCreatedProjectId(newId)
-          toast.success('تم إنشاء المشروع بنجاح — يمكنك الآن إضافة الممولين ونسبة التمويل')
+          toast.success(t('تم إنشاء المشروع بنجاح — يمكنك الآن إضافة الممولين ونسبة التمويل', 'Project created successfully — you can now add funders and funding shares'))
         } else {
           // احتياطي: إذا لم يرجع الخادم المعرّف لأي سبب، نغلق كالمعتاد
-          toast.success('تم إنشاء المشروع بنجاح')
+          toast.success(t('تم إنشاء المشروع بنجاح', 'Project created successfully'))
           onOpenChange(false)
         }
       }
     } catch (err) {
-      toast.error('حدث خطأ في الاتصال بالخادم')
+      toast.error(t('حدث خطأ في الاتصال بالخادم', 'A server connection error occurred'))
     } finally {
       setLoading(false)
     }
@@ -671,12 +699,12 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
-            {isEditMode ? 'تعديل المشروع' : 'إنشاء مشروع جديد'}
+            {isEditMode ? t('تعديل المشروع', 'Edit project') : t('إنشاء مشروع جديد', 'Create a new project')}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? 'عدّل بيانات المشروع ثم اضغط حفظ'
-              : 'أدخل بيانات المشروع الجديد. الحقول المؤشّرة بـ * مطلوبة.'}
+              ? t('عدّل بيانات المشروع ثم اضغط حفظ', 'Edit the project details, then click Save')
+              : t('أدخل بيانات المشروع الجديد. الحقول المؤشّرة بـ * مطلوبة.', 'Enter the new project details. Fields marked with * are required.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -685,12 +713,12 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold">معلومات المشروع</h3>
+              <h3 className="text-sm font-semibold">{t('معلومات المشروع', 'Project information')}</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="name" className="text-xs">
-                  اسم المشروع <span className="text-red-500">*</span>
+                  {t('اسم المشروع', 'Project name')} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="name"
@@ -703,7 +731,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 {errors.name && <p className="text-xs text-red-500">{errors.name}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="nameAr" className="text-xs">الاسم بالعربية</Label>
+                <Label htmlFor="nameAr" className="text-xs">{t('الاسم بالعربية', 'Arabic name')}</Label>
                 <Input
                   id="nameAr"
                   value={form.nameAr}
@@ -714,7 +742,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="code" className="text-xs">
-                  رمز المشروع <span className="text-red-500">*</span>
+                  {t('رمز المشروع', 'Project code')} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="code"
@@ -728,25 +756,25 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label htmlFor="projectType" className="text-xs">
-                  نوع المشروع <span className="text-red-500">*</span>
+                  {t('نوع المشروع', 'Project type')} <span className="text-red-500">*</span>
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {PROJECT_TYPES.map((t) => (
+                  {PROJECT_TYPES.map((it) => (
                     <button
-                      key={t.code}
+                      key={it.code}
                       type="button"
-                      onClick={() => updateField('projectType', t.code)}
+                      onClick={() => updateField('projectType', it.code)}
                       className={`p-3 rounded-lg border-2 text-end transition-all ${
-                        form.projectType === t.code
+                        form.projectType === it.code
                           ? 'border-primary bg-primary/5'
                           : 'border-border hover:border-primary/50'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-2xl">{t.icon}</span>
-                        <span className="text-sm font-semibold">{t.name}</span>
+                        <span className="text-2xl">{it.icon}</span>
+                        <span className="text-sm font-semibold">{t(it.name, it.nameEn)}</span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">{t.desc}</p>
+                      <p className="text-[10px] text-muted-foreground">{t(it.desc, it.descEn)}</p>
                     </button>
                   ))}
                 </div>
@@ -755,29 +783,29 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           </div>
 
           {/* Inverter section - only for solar projects */}
-          {PROJECT_TYPES.find((t) => t.code === form.projectType)?.needsInverter && (
+          {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.needsInverter && (
             <>
               <Separator />
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Cpu className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold">جهاز الإنفرتر</h3>
+                  <h3 className="text-sm font-semibold">{t('جهاز الإنفرتر', 'Inverter device')}</h3>
                 </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="inverterType" className="text-xs">
-                  نوع الإنفرتر <span className="text-red-500">*</span>
+                  {t('نوع الإنفرتر', 'Inverter type')} <span className="text-red-500">*</span>
                 </Label>
                 <Select value={form.inverterType} onValueChange={(v) => updateField('inverterType', v)}>
                   <SelectTrigger id="inverterType" className={errors.inverterType ? 'border-red-500' : ''}>
-                    <SelectValue placeholder="اختر نوع الإنفرتر" />
+                    <SelectValue placeholder={t('اختر نوع الإنفرتر', 'Select the inverter type')} />
                   </SelectTrigger>
                   <SelectContent>
-                    {INVERTER_TYPES.map((t) => (
-                      <SelectItem key={t.code} value={t.code}>
+                    {INVERTER_TYPES.map((it) => (
+                      <SelectItem key={it.code} value={it.code}>
                         <div className="flex flex-col">
-                          <span>{t.name}</span>
-                          <span className="text-[10px] text-muted-foreground">{t.desc}</span>
+                          <span>{t(it.name, it.nameEn)}</span>
+                          <span className="text-[10px] text-muted-foreground">{t(it.desc, it.descEn)}</span>
                         </div>
                       </SelectItem>
                     ))}
@@ -787,7 +815,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="inverterSerial" className="text-xs">
-                  سيريال نمبر الإنفرتر <span className="text-red-500">*</span>
+                  {t('سيريال نمبر الإنفرتر', 'Inverter serial number')} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="inverterSerial"
@@ -800,11 +828,11 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 />
                 {errors.inverterSerial && <p className="text-xs text-red-500">{errors.inverterSerial}</p>}
                 <p className="text-[10px] text-muted-foreground">
-                  سيريال نمبر فريد لكل إنفرتر - يُستخدم لمنع التكرار
+                  {t('سيريال نمبر فريد لكل إنفرتر - يُستخدم لمنع التكرار', 'Unique serial number per inverter — used to prevent duplicates')}
                 </p>
               </div>
               <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="capacityKwp" className="text-xs">القدرة المنصوبة (kWp)</Label>
+                <Label htmlFor="capacityKwp" className="text-xs">{t('القدرة المنصوبة (kWp)', 'Installed capacity (kWp)')}</Label>
                 <Input
                   id="capacityKwp"
                   type="number"
@@ -822,35 +850,35 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           )}
 
           {/* Afforestation section - only for afforestation projects */}
-          {(PROJECT_TYPES.find((t) => t.code === form.projectType)?.isAfforestation ||
-            PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation) && (
+          {(PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isAfforestation ||
+            PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation) && (
             <>
               <Separator />
-              {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isAfforestation && (
+              {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isAfforestation && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <TreePine className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold">معلومات التشجير</h3>
+                  <h3 className="text-sm font-semibold">{t('معلومات التشجير', 'Afforestation information')}</h3>
                   <Badge variant="outline" className="text-[10px] bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300">
-                    مشروع تشجير
+                    {t('مشروع تشجير', 'Afforestation project')}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="treeSpecies" className="text-xs">
-                      نوع الأشجار <span className="text-red-500">*</span>
+                      {t('نوع الأشجار', 'Tree species')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="treeSpecies"
                       value={form.treeSpecies}
                       onChange={(e) => updateField('treeSpecies', e.target.value)}
-                      placeholder="مثال: السدر (Ziziphus spina-christi)"
+                      placeholder={t('مثال: السدر (Ziziphus spina-christi)', 'e.g. Sidr (Ziziphus spina-christi)')}
                       list="treeSpeciesList"
                       className={errors.treeSpecies ? 'border-red-500' : ''}
                       required
                     />
                     <datalist id="treeSpeciesList">
-                      {TREE_SPECIES_EXAMPLES.map((s) => (
+                      {t(TREE_SPECIES_EXAMPLES, TREE_SPECIES_EXAMPLES_EN).map((s) => (
                         <option key={s} value={s} />
                       ))}
                     </datalist>
@@ -858,7 +886,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="treeCount" className="text-xs">
-                      عدد الأشجار <span className="text-red-500">*</span>
+                      {t('عدد الأشجار', 'Number of trees')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="treeCount"
@@ -874,7 +902,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="plantedAreaM2" className="text-xs">
-                      المساحة المزروعة (م²) <span className="text-red-500">*</span>
+                      {t('المساحة المزروعة (م²)', 'Planted area (m²)')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="plantedAreaM2"
@@ -891,7 +919,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="plantingDate" className="text-xs">
-                      تاريخ الزراعة <span className="text-red-500">*</span>
+                      {t('تاريخ الزراعة', 'Planting date')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="plantingDate"
@@ -905,7 +933,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="survivalRateTarget" className="text-xs">
-                      النسبة المستهدفة لمعدل البقاء (%)
+                      {t('النسبة المستهدفة لمعدل البقاء (%)', 'Target survival rate (%)')}
                     </Label>
                     <Input
                       id="survivalRateTarget"
@@ -917,34 +945,34 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       placeholder="85"
                     />
                     <p className="text-[10px] text-muted-foreground">
-                      النسبة المئوية المتوقعة لبقاء الأشجار حية بعد السنة الأولى
+                      {t('النسبة المئوية المتوقعة لبقاء الأشجار حية بعد السنة الأولى', 'Expected percentage of trees that remain alive after the first year')}
                     </p>
                   </div>
                 </div>
               </div>
               )}
 
-              {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation && (
+              {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Droplet className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold">معلومات الري الذكي</h3>
+                  <h3 className="text-sm font-semibold">{t('معلومات الري الذكي', 'Smart irrigation information')}</h3>
                   <Badge variant="outline" className="text-[10px] bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300">
-                    مشروع ري ذكي
+                    {t('مشروع ري ذكي', 'Smart irrigation project')}
                   </Badge>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="cropType" className="text-xs">
-                      نوع المحصول <span className="text-red-500">*</span>
+                      {t('نوع المحصول', 'Crop type')} <span className="text-red-500">*</span>
                     </Label>
                     <Select value={form.cropType} onValueChange={(v) => updateField('cropType', v)}>
                       <SelectTrigger id="cropType" className={errors.cropType ? 'border-red-500' : ''}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {CROP_TYPES.map((c) => (
-                          <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                        {CROP_TYPES.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -952,7 +980,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="irrigatedAreaM2" className="text-xs">
-                      المساحة المروية (م²) <span className="text-red-500">*</span>
+                      {t('المساحة المروية (م²)', 'Irrigated area (m²)')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="irrigatedAreaM2"
@@ -969,15 +997,15 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="irrigationMethod" className="text-xs">
-                      طريقة الري <span className="text-red-500">*</span>
+                      {t('طريقة الري', 'Irrigation method')} <span className="text-red-500">*</span>
                     </Label>
                     <Select value={form.irrigationMethod} onValueChange={(v) => updateField('irrigationMethod', v)}>
                       <SelectTrigger id="irrigationMethod" className={errors.irrigationMethod ? 'border-red-500' : ''}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {IRRIGATION_METHODS.map((m) => (
-                          <SelectItem key={m.code} value={m.code}>{m.name} — {m.desc}</SelectItem>
+                        {IRRIGATION_METHODS.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)} — {t(it.desc, it.descEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -985,15 +1013,15 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="soilType" className="text-xs">
-                      نوع التربة <span className="text-red-500">*</span>
+                      {t('نوع التربة', 'Soil type')} <span className="text-red-500">*</span>
                     </Label>
                     <Select value={form.soilType} onValueChange={(v) => updateField('soilType', v)}>
                       <SelectTrigger id="soilType" className={errors.soilType ? 'border-red-500' : ''}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {SOIL_TYPES.map((s) => (
-                          <SelectItem key={s.code} value={s.code}>{s.name}</SelectItem>
+                        {SOIL_TYPES.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -1001,15 +1029,15 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="waterSourceType" className="text-xs">
-                      مصدر المياه <span className="text-red-500">*</span>
+                      {t('مصدر المياه', 'Water source')} <span className="text-red-500">*</span>
                     </Label>
                     <Select value={form.waterSourceType} onValueChange={(v) => updateField('waterSourceType', v)}>
                       <SelectTrigger id="waterSourceType" className={errors.waterSourceType ? 'border-red-500' : ''}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {WATER_SOURCE_TYPES.map((w) => (
-                          <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                        {WATER_SOURCE_TYPES.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -1017,7 +1045,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="dailyWaterBudgetM3" className="text-xs">
-                      الموازنة اليومية المستهدفة للمياه (م³/يوم)
+                      {t('الموازنة اليومية المستهدفة للمياه (م³/يوم)', 'Target daily water budget (m³/day)')}
                     </Label>
                     <Input
                       id="dailyWaterBudgetM3"
@@ -1033,7 +1061,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="baselineWaterUseLM2Day" className="text-xs">
-                      خط الأساس التقليدي (لتر/م²/يوم)
+                      {t('خط الأساس التقليدي (لتر/م²/يوم)', 'Conventional baseline (L/m²/day)')}
                     </Label>
                     <Input
                       id="baselineWaterUseLM2Day"
@@ -1045,12 +1073,12 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       placeholder="6"
                     />
                     <p className="text-[10px] text-muted-foreground">
-                      استهلاك الري التقليدي قبل اعتماد النظام الذكي - يُستخدم كأساس لحساب التوفير
+                      {t('استهلاك الري التقليدي قبل اعتماد النظام الذكي - يُستخدم كأساس لحساب التوفير', 'Conventional irrigation consumption before the smart system — used as the basis for calculating savings')}
                     </p>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="waterTariffPerM3" className="text-xs">
-                      تعرفة المياه (لكل م³)
+                      {t('تعرفة المياه (لكل م³)', 'Water tariff (per m³)')}
                     </Label>
                     <Input
                       id="waterTariffPerM3"
@@ -1064,7 +1092,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="pumpEnergyKwhPerM3" className="text-xs">
-                      طاقة ضخ المتر المكعب (kWh/م³)
+                      {t('طاقة ضخ المتر المكعب (kWh/م³)', 'Pumping energy per cubic meter (kWh/m³)')}
                     </Label>
                     <Input
                       id="pumpEnergyKwhPerM3"
@@ -1076,7 +1104,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       placeholder="0.4"
                     />
                     <p className="text-[10px] text-muted-foreground">
-                      يُستخدم لحساب أثر الكربون الناتج عن تقليل طاقة ضخ المياه بفضل التوفير
+                      {t('يُستخدم لحساب أثر الكربون الناتج عن تقليل طاقة ضخ المياه بفضل التوفير', 'Used to calculate the carbon impact of reduced water-pumping energy thanks to the savings')}
                     </p>
                   </div>
                 </div>
@@ -1088,30 +1116,32 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Gauge className="h-4 w-4 text-primary" />
-                    <h3 className="text-sm font-semibold">عداد المياه الذكي الرئيسي</h3>
+                    <h3 className="text-sm font-semibold">{t('عداد المياه الذكي الرئيسي', 'Main smart water meter')}</h3>
                     <Badge variant="outline" className="text-[10px] bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300">
-                      موثّق بنفس آلية الإنفرتر: بصمة رقمية + Hedera
+                      {t('موثّق بنفس آلية الإنفرتر: بصمة رقمية + Hedera', 'Verified like the inverter: digital fingerprint + Hedera')}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    قراءات هذا العداد تُستقبل عبر نقطة API مخصّصة تعيد حساب البصمة الرقمية (hash) وتقارنها بما أثبته
-                    n8n على Hedera قبل قبول أي قراءة، تمامًا كما يحدث لبيانات إنفرتر الطاقة الشمسية.
+                    {t(
+                      'قراءات هذا العداد تُستقبل عبر نقطة API مخصّصة تعيد حساب البصمة الرقمية (hash) وتقارنها بما أثبته n8n على Hedera قبل قبول أي قراءة، تمامًا كما يحدث لبيانات إنفرتر الطاقة الشمسية.',
+                      'This meter’s readings are received through a dedicated API endpoint that recomputes the digital fingerprint (hash) and compares it with what n8n recorded on Hedera before accepting any reading, exactly as is done for solar inverter data.',
+                    )}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="waterMeterType" className="text-xs">
-                        نوع عداد المياه <span className="text-red-500">*</span>
+                        {t('نوع عداد المياه', 'Water meter type')} <span className="text-red-500">*</span>
                       </Label>
                       <Select value={form.waterMeterType} onValueChange={(v) => updateField('waterMeterType', v)}>
                         <SelectTrigger id="waterMeterType" className={errors.waterMeterType ? 'border-red-500' : ''}>
-                          <SelectValue placeholder="اختر نوع عداد المياه" />
+                          <SelectValue placeholder={t('اختر نوع عداد المياه', 'Select the water meter type')} />
                         </SelectTrigger>
                         <SelectContent>
-                          {WATER_METER_TYPES.map((t) => (
-                            <SelectItem key={t.code} value={t.code}>
+                          {WATER_METER_TYPES.map((it) => (
+                            <SelectItem key={it.code} value={it.code}>
                               <div className="flex flex-col">
-                                <span>{t.name}</span>
-                                <span className="text-[10px] text-muted-foreground">{t.desc}</span>
+                                <span>{t(it.name, it.nameEn)}</span>
+                                <span className="text-[10px] text-muted-foreground">{t(it.desc, it.descEn)}</span>
                               </div>
                             </SelectItem>
                           ))}
@@ -1121,7 +1151,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="waterMeterSerial" className="text-xs">
-                        سيريال نمبر عداد المياه <span className="text-red-500">*</span>
+                        {t('سيريال نمبر عداد المياه', 'Water meter serial number')} <span className="text-red-500">*</span>
                       </Label>
                       <Input
                         id="waterMeterSerial"
@@ -1134,7 +1164,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       />
                       {errors.waterMeterSerial && <p className="text-xs text-red-500">{errors.waterMeterSerial}</p>}
                       <p className="text-[10px] text-muted-foreground">
-                        سيريال نمبر فريد لكل عداد - يُستخدم لمنع التكرار ولمطابقة قراءات n8n بالمشروع الصحيح
+                        {t('سيريال نمبر فريد لكل عداد - يُستخدم لمنع التكرار ولمطابقة قراءات n8n بالمشروع الصحيح', 'Unique serial number per meter — used to prevent duplicates and to match n8n readings to the correct project')}
                       </p>
                     </div>
                   </div>
@@ -1147,34 +1177,34 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 <div className="flex items-center gap-2">
                   <Radio className="h-4 w-4 text-primary" />
                   <h3 className="text-sm font-semibold">
-                    {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation
-                      ? 'شبكة مجسات الرطوبة (IoT)'
-                      : 'مستشعرات إنترنت الأشياء (IoT)'}
+                    {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation
+                      ? t('شبكة مجسات الرطوبة (IoT)', 'Soil-moisture sensor network (IoT)')
+                      : t('مستشعرات إنترنت الأشياء (IoT)', 'Internet of Things (IoT) sensors')}
                   </h3>
                   <Badge variant="outline" className="text-[10px] bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300">
-                    {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation
-                      ? 'اختياري - المجس الأول في الشبكة'
-                      : 'اختياري - لمراقبة الأشجار'}
+                    {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation
+                      ? t('اختياري - المجس الأول في الشبكة', 'Optional — first sensor in the network')
+                      : t('اختياري - لمراقبة الأشجار', 'Optional — for tree monitoring')}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation
-                    ? 'يمثّل هذا المجس أول عقدة في شبكة مجسات الرطوبة الحقلية. يمكن إضافة بقية مجسات الشبكة وعداد المياه الذكي لاحقًا كأجهزة مستقلة من قسم "الأجهزة"، وتُستخدم قراءاتها لتوليد توصيات الري تلقائيًا.'
-                    : 'مستشعرات IoT ترسل بيانات دورية (رطوبة التربة، درجة الحرارة، نمو الأشجار، امتصاص CO₂) لمراقبة صحة الأشجار ومعدل بقائها'}
+                  {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation
+                    ? t('يمثّل هذا المجس أول عقدة في شبكة مجسات الرطوبة الحقلية. يمكن إضافة بقية مجسات الشبكة وعداد المياه الذكي لاحقًا كأجهزة مستقلة من قسم "الأجهزة"، وتُستخدم قراءاتها لتوليد توصيات الري تلقائيًا.', 'This sensor is the first node in the field soil-moisture sensor network. The remaining network sensors and the smart water meter can be added later as separate devices from the "Devices" section, and their readings are used to generate irrigation recommendations automatically.')
+                    : t('مستشعرات IoT ترسل بيانات دورية (رطوبة التربة، درجة الحرارة، نمو الأشجار، امتصاص CO₂) لمراقبة صحة الأشجار ومعدل بقائها', 'IoT sensors send periodic data (soil moisture, temperature, tree growth, CO₂ absorption) to monitor tree health and survival rate')}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotSensorType" className="text-xs">نوع المستشعر</Label>
+                    <Label htmlFor="iotSensorType" className="text-xs">{t('نوع المستشعر', 'Sensor type')}</Label>
                     <Select value={form.iotSensorType} onValueChange={(v) => updateField('iotSensorType', v)}>
                       <SelectTrigger id="iotSensorType" className={errors.iotSensorType ? 'border-red-500' : ''}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {IOT_SENSOR_TYPES.map((s) => (
-                          <SelectItem key={s.code} value={s.code}>
+                        {IOT_SENSOR_TYPES.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>
                             <div className="flex flex-col">
-                              <span>{s.name}</span>
-                              <span className="text-[10px] text-muted-foreground">{s.desc}</span>
+                              <span>{t(it.name, it.nameEn)}</span>
+                              <span className="text-[10px] text-muted-foreground">{t(it.desc, it.descEn)}</span>
                             </div>
                           </SelectItem>
                         ))}
@@ -1183,17 +1213,17 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     {errors.iotSensorType && <p className="text-xs text-red-500">{errors.iotSensorType}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotSensorModel" className="text-xs">موديل المستشعر</Label>
+                    <Label htmlFor="iotSensorModel" className="text-xs">{t('موديل المستشعر', 'Sensor model')}</Label>
                     <Input
                       id="iotSensorModel"
                       value={form.iotSensorModel}
                       onChange={(e) => updateField('iotSensorModel', e.target.value)}
-                      placeholder="مثال: Decagon EC-5, Davis 6440"
+                      placeholder={t('مثال: Decagon EC-5, Davis 6440', 'e.g. Decagon EC-5, Davis 6440')}
                       dir="ltr"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotSensorSerial" className="text-xs">سيريال نمبر المستشعر</Label>
+                    <Label htmlFor="iotSensorSerial" className="text-xs">{t('سيريال نمبر المستشعر', 'Sensor serial number')}</Label>
                     <Input
                       id="iotSensorSerial"
                       value={form.iotSensorSerial}
@@ -1204,38 +1234,38 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotGatewayId" className="text-xs">معرّف بوابة IoT</Label>
+                    <Label htmlFor="iotGatewayId" className="text-xs">{t('معرّف بوابة IoT', 'IoT gateway ID')}</Label>
                     <Input
                       id="iotGatewayId"
                       value={form.iotGatewayId}
                       onChange={(e) => updateField('iotGatewayId', e.target.value)}
-                      placeholder="GW-001 أو MAC address"
+                      placeholder={t('GW-001 أو MAC address', 'GW-001 or MAC address')}
                       className="font-mono"
                       dir="ltr"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotProtocol" className="text-xs">بروتوكول الاتصال</Label>
+                    <Label htmlFor="iotProtocol" className="text-xs">{t('بروتوكول الاتصال', 'Communication protocol')}</Label>
                     <Select value={form.iotProtocol} onValueChange={(v) => updateField('iotProtocol', v)}>
                       <SelectTrigger id="iotProtocol">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {IOT_PROTOCOLS.map((p) => (
-                          <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>
+                        {IOT_PROTOCOLS.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="iotDataFrequency" className="text-xs">تردد إرسال البيانات</Label>
+                    <Label htmlFor="iotDataFrequency" className="text-xs">{t('تردد إرسال البيانات', 'Data transmission frequency')}</Label>
                     <Select value={form.iotDataFrequency} onValueChange={(v) => updateField('iotDataFrequency', v)}>
                       <SelectTrigger id="iotDataFrequency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {IOT_DATA_FREQUENCIES.map((f) => (
-                          <SelectItem key={f.code} value={f.code}>{f.name}</SelectItem>
+                        {IOT_DATA_FREQUENCIES.map((it) => (
+                          <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -1243,8 +1273,11 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 </div>
                 <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 text-xs text-blue-800 dark:text-blue-300">
                   <Wifi className="h-3 w-3 inline me-1" />
-                  <strong>ملاحظة:</strong> سيتم إنشاء جهاز IoT تلقائيًا عند حفظ المشروع إذا أدخلت سيريال نمبر المستشعر.
-                  البيانات المستلمة من المستشعر تُخزَّن كقراءات في النظام وتُعرض في مركز البيانات.
+                  <strong>{t('ملاحظة:', 'Note:')}</strong>{' '}
+                  {t(
+                    'سيتم إنشاء جهاز IoT تلقائيًا عند حفظ المشروع إذا أدخلت سيريال نمبر المستشعر. البيانات المستلمة من المستشعر تُخزَّن كقراءات في النظام وتُعرض في مركز البيانات.',
+                    'An IoT device will be created automatically when the project is saved if you entered the sensor serial number. Data received from the sensor is stored as readings in the system and shown in the data center.',
+                  )}
                 </div>
 
                 {/* بقية مجسات/أجهزة الشبكة — تُضاف دفعة واحدة عند إنشاء المشروع فقط */}
@@ -1252,19 +1285,19 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                   <div className="space-y-3 pt-1">
                     <div className="flex items-center justify-between">
                       <Label className="text-xs font-medium">
-                        {PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation
-                          ? 'بقية عُقد شبكة مجسات الرطوبة'
-                          : 'مستشعرات إضافية لمراقبة الأشجار'}
+                        {PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation
+                          ? t('بقية عُقد شبكة مجسات الرطوبة', 'Remaining soil-moisture network nodes')
+                          : t('مستشعرات إضافية لمراقبة الأشجار', 'Additional sensors for tree monitoring')}
                       </Label>
                       <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={addIotSensorRow}>
                         <Plus className="h-3 w-3" />
-                        إضافة مستشعر
+                        {t('إضافة مستشعر', 'Add sensor')}
                       </Button>
                     </div>
 
                     {form.additionalIotSensors.length === 0 && (
                       <p className="text-xs text-muted-foreground">
-                        لم تتم إضافة مستشعرات إضافية بعد. اضغط "إضافة مستشعر" لإدراج جميع مجسات وأجهزة الشبكة دفعة واحدة عند إنشاء المشروع.
+                        {t('لم تتم إضافة مستشعرات إضافية بعد. اضغط "إضافة مستشعر" لإدراج جميع مجسات وأجهزة الشبكة دفعة واحدة عند إنشاء المشروع.', 'No additional sensors have been added yet. Click "Add sensor" to list all network sensors and devices at once when creating the project.')}
                       </p>
                     )}
 
@@ -1272,7 +1305,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                       <div key={index} className="rounded-lg border p-3 space-y-3 bg-muted/30">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-medium text-muted-foreground">
-                            مستشعر إضافي #{index + 2}
+                            {t(`مستشعر إضافي #${index + 2}`, `Additional sensor #${index + 2}`)}
                           </span>
                           <Button
                             type="button"
@@ -1286,7 +1319,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           <div className="space-y-1.5">
-                            <Label className="text-xs">نوع المستشعر</Label>
+                            <Label className="text-xs">{t('نوع المستشعر', 'Sensor type')}</Label>
                             <Select
                               value={sensor.sensorType}
                               onValueChange={(v) => updateIotSensorRow(index, 'sensorType', v)}
@@ -1297,11 +1330,11 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {IOT_SENSOR_TYPES.map((s) => (
-                                  <SelectItem key={s.code} value={s.code}>
+                                {IOT_SENSOR_TYPES.map((it) => (
+                                  <SelectItem key={it.code} value={it.code}>
                                     <div className="flex flex-col">
-                                      <span>{s.name}</span>
-                                      <span className="text-[10px] text-muted-foreground">{s.desc}</span>
+                                      <span>{t(it.name, it.nameEn)}</span>
+                                      <span className="text-[10px] text-muted-foreground">{t(it.desc, it.descEn)}</span>
                                     </div>
                                   </SelectItem>
                                 ))}
@@ -1312,16 +1345,16 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                             )}
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs">موديل المستشعر</Label>
+                            <Label className="text-xs">{t('موديل المستشعر', 'Sensor model')}</Label>
                             <Input
                               value={sensor.model}
                               onChange={(e) => updateIotSensorRow(index, 'model', e.target.value)}
-                              placeholder="مثال: Decagon EC-5, Davis 6440"
+                              placeholder={t('مثال: Decagon EC-5, Davis 6440', 'e.g. Decagon EC-5, Davis 6440')}
                               dir="ltr"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs">سيريال نمبر المستشعر</Label>
+                            <Label className="text-xs">{t('سيريال نمبر المستشعر', 'Sensor serial number')}</Label>
                             <Input
                               value={sensor.serial}
                               onChange={(e) => updateIotSensorRow(index, 'serial', e.target.value)}
@@ -1331,17 +1364,17 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs">معرّف بوابة IoT</Label>
+                            <Label className="text-xs">{t('معرّف بوابة IoT', 'IoT gateway ID')}</Label>
                             <Input
                               value={sensor.gatewayId}
                               onChange={(e) => updateIotSensorRow(index, 'gatewayId', e.target.value)}
-                              placeholder="GW-001 أو MAC address"
+                              placeholder={t('GW-001 أو MAC address', 'GW-001 or MAC address')}
                               className="font-mono"
                               dir="ltr"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs">بروتوكول الاتصال</Label>
+                            <Label className="text-xs">{t('بروتوكول الاتصال', 'Communication protocol')}</Label>
                             <Select
                               value={sensor.protocol}
                               onValueChange={(v) => updateIotSensorRow(index, 'protocol', v)}
@@ -1350,14 +1383,14 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {IOT_PROTOCOLS.map((p) => (
-                                  <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>
+                                {IOT_PROTOCOLS.map((it) => (
+                                  <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs">تردد إرسال البيانات</Label>
+                            <Label className="text-xs">{t('تردد إرسال البيانات', 'Data transmission frequency')}</Label>
                             <Select
                               value={sensor.dataFrequency}
                               onValueChange={(v) => updateIotSensorRow(index, 'dataFrequency', v)}
@@ -1366,8 +1399,8 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {IOT_DATA_FREQUENCIES.map((f) => (
-                                  <SelectItem key={f.code} value={f.code}>{f.name}</SelectItem>
+                                {IOT_DATA_FREQUENCIES.map((it) => (
+                                  <SelectItem key={it.code} value={it.code}>{t(it.name, it.nameEn)}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -1387,21 +1420,21 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold">الموقع الجغرافي</h3>
+              <h3 className="text-sm font-semibold">{t('الموقع الجغرافي', 'Geographic location')}</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="country" className="text-xs">
-                  الدولة <span className="text-red-500">*</span>
+                  {t('الدولة', 'Country')} <span className="text-red-500">*</span>
                 </Label>
                 <Select value={form.country} onValueChange={handleCountryChange}>
                   <SelectTrigger id="country" className={errors.country ? 'border-red-500' : ''}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {COUNTRIES.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.name}
+                    {COUNTRIES.map((it) => (
+                      <SelectItem key={it.code} value={it.code}>
+                        {t(it.name, it.nameEn)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1409,19 +1442,19 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="city" className="text-xs">
-                  المدينة <span className="text-red-500">*</span>
+                  {t('المدينة', 'City')} <span className="text-red-500">*</span>
                 </Label>
                 <Select value={form.city} onValueChange={(v) => updateField('city', v)}>
                   <SelectTrigger id="city" className={errors.city ? 'border-red-500' : ''}>
-                    <SelectValue placeholder="اختر المدينة" />
+                    <SelectValue placeholder={t('اختر المدينة', 'Select the city')} />
                   </SelectTrigger>
                   <SelectContent>
                     {availableCities.map((city) => (
                       <SelectItem key={city} value={city}>
-                        {city}
+                        {t(city, CITY_EN[city] || city)}
                       </SelectItem>
                     ))}
-                    <SelectItem value="__other__">+ مدينة أخرى (إدخال يدوي)</SelectItem>
+                    <SelectItem value="__other__">{t('+ مدينة أخرى (إدخال يدوي)', '+ Other city (manual entry)')}</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.city && <p className="text-xs text-red-500">{errors.city}</p>}
@@ -1430,7 +1463,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     type="text"
                     value={form.cityOther}
                     onChange={(e) => updateField('cityOther', e.target.value)}
-                    placeholder="أدخل اسم المدينة"
+                    placeholder={t('أدخل اسم المدينة', 'Enter the city name')}
                     className={`mt-2 ${errors.cityOther ? 'border-red-500' : ''}`}
                   />
                 )}
@@ -1438,7 +1471,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="latitude" className="text-xs">
-                  إحداثي العرض (Latitude) <span className="text-red-500">*</span>
+                  {t('إحداثي العرض (Latitude)', 'Latitude')} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="latitude"
@@ -1455,7 +1488,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="longitude" className="text-xs">
-                  إحداثي الطول (Longitude) <span className="text-red-500">*</span>
+                  {t('إحداثي الطول (Longitude)', 'Longitude')} <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="longitude"
@@ -1472,7 +1505,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
             </div>
             <p className="text-[10px] text-muted-foreground">
-              الإحداثيات تُستخدم لتحديد منطقة الطقس والإشعاع الشمسي وحساب الإنتاج المتوقع
+              {t('الإحداثيات تُستخدم لتحديد منطقة الطقس والإشعاع الشمسي وحساب الإنتاج المتوقع', 'Coordinates are used to determine the weather and solar-irradiance zone and to calculate expected production')}
             </p>
           </div>
 
@@ -1482,17 +1515,17 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <User className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold">المراقب / الممول</h3>
-              <Badge variant="outline" className="text-[10px]">جهة إقراض أو بنك</Badge>
+              <h3 className="text-sm font-semibold">{t('المراقب / الممول', 'Monitor / Funder')}</h3>
+              <Badge variant="outline" className="text-[10px]">{t('جهة إقراض أو بنك', 'Lender or bank')}</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              الجهة الممولة للمشروع (بنك، جهة إقراض، مستثمر مؤسسي) التي تراقب الأداء المالي والبيئي
+              {t('الجهة الممولة للمشروع (بنك، جهة إقراض، مستثمر مؤسسي) التي تراقب الأداء المالي والبيئي', 'The project’s funding party (bank, lender, institutional investor) that monitors financial and environmental performance')}
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="managerId" className="text-xs">مدير المشروع المسؤول</Label>
+              <Label htmlFor="managerId" className="text-xs">{t('مدير المشروع المسؤول', 'Responsible project manager')}</Label>
               <Select value={form.managerId} onValueChange={(v) => updateField('managerId', v)}>
                 <SelectTrigger id="managerId">
-                  <SelectValue placeholder="اختر مدير المشروع" />
+                  <SelectValue placeholder={t('اختر مدير المشروع', 'Select the project manager')} />
                 </SelectTrigger>
                 <SelectContent>
                   {managers.map((m) => (
@@ -1503,21 +1536,21 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                 </SelectContent>
               </Select>
               <p className="text-[11px] text-muted-foreground">
-                ربط المشروع بمدير مشروع محدد يحصر وصوله على بيانات هذا المشروع فقط (عزل البيانات)
+                {t('ربط المشروع بمدير مشروع محدد يحصر وصوله على بيانات هذا المشروع فقط (عزل البيانات)', 'Linking the project to a specific project manager restricts their access to this project’s data only (data isolation)')}
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="sponsorName" className="text-xs">اسم المراقب / الممول</Label>
+                <Label htmlFor="sponsorName" className="text-xs">{t('اسم المراقب / الممول', 'Monitor / Funder name')}</Label>
                 <Input
                   id="sponsorName"
                   value={form.sponsorName}
                   onChange={(e) => updateField('sponsorName', e.target.value)}
-                  placeholder="بنك التنمية الصناعية السعودية"
+                  placeholder={t('بنك التنمية الصناعية السعودية', 'Saudi Industrial Development Bank')}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="sponsorPhone" className="text-xs">رقم المراقب / الممول</Label>
+                <Label htmlFor="sponsorPhone" className="text-xs">{t('رقم المراقب / الممول', 'Monitor / Funder phone number')}</Label>
                 <div className="relative">
                   <Phone className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -1555,19 +1588,19 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold">المالية</h3>
+              <h3 className="text-sm font-semibold">{t('المالية', 'Financials')}</h3>
             </div>
-            <div className={`grid grid-cols-1 gap-3 ${PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation ? '' : 'md:grid-cols-3'}`}>
+            <div className={`grid grid-cols-1 gap-3 ${PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation ? '' : 'md:grid-cols-3'}`}>
               <div className="space-y-1.5">
-                <Label htmlFor="currency" className="text-xs">العملة</Label>
+                <Label htmlFor="currency" className="text-xs">{t('العملة', 'Currency')}</Label>
                 <Select value={form.currency} onValueChange={(v) => updateField('currency', v)}>
                   <SelectTrigger id="currency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CURRENCIES.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.name} ({c.code})
+                    {CURRENCIES.map((it) => (
+                      <SelectItem key={it.code} value={it.code}>
+                        {t(it.name, it.nameEn)} ({it.code})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1575,10 +1608,10 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
               </div>
               {/* تعرفة البيع وFeed-in خاصة بأنظمة الطاقة الشمسية المرتبطة بالشبكة؛
                   لا معنى لها في مشروع الري الذكي (الذي له تعرفة مياه خاصة به) */}
-              {!PROJECT_TYPES.find((t) => t.code === form.projectType)?.isSmartIrrigation && (
+              {!PROJECT_TYPES.find((pt) => pt.code === form.projectType)?.isSmartIrrigation && (
                 <>
                   <div className="space-y-1.5">
-                    <Label htmlFor="tariffRetail" className="text-xs">تعرفة البيع (لكل kWh)</Label>
+                    <Label htmlFor="tariffRetail" className="text-xs">{t('تعرفة البيع (لكل kWh)', 'Retail tariff (per kWh)')}</Label>
                     <Input
                       id="tariffRetail"
                       type="number"
@@ -1590,7 +1623,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="tariffFeedIn" className="text-xs">تعرفة Feed-in (لكل kWh)</Label>
+                    <Label htmlFor="tariffFeedIn" className="text-xs">{t('تعرفة Feed-in (لكل kWh)', 'Feed-in tariff (per kWh)')}</Label>
                     <Input
                       id="tariffFeedIn"
                       type="number"
@@ -1614,7 +1647,7 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            إلغاء
+            {t('إلغاء', 'Cancel')}
           </Button>
           <Button
             type="button"
@@ -1625,10 +1658,10 @@ export function ProjectFormModal({ open, onOpenChange, onSaved, initialData }: P
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 me-1 animate-spin" />
-                {isEditMode ? 'جاري التحديث...' : 'جاري الإنشاء...'}
+                {isEditMode ? t('جاري التحديث...', 'Updating...') : t('جاري الإنشاء...', 'Creating...')}
               </>
             ) : (
-              <>{isEditMode ? 'حفظ التعديلات' : 'إنشاء المشروع'}</>
+              <>{isEditMode ? t('حفظ التعديلات', 'Save changes') : t('إنشاء المشروع', 'Create project')}</>
             )}
           </Button>
         </DialogFooter>
