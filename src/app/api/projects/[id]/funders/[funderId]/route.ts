@@ -3,12 +3,14 @@ import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { updateProjectFunderSchema } from '@/lib/validation'
 import { computeCapitalShareAttribution, normalizeAttributionShare } from '@/lib/attribution'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string; funderId: string }>
 }
 
 export async function PATCH(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId, funderId } = await params
     const auth = await requireProjectAccess(projectId, 'project:update')
@@ -16,23 +18,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const existing = await db.projectFunder.findUnique({ where: { id: funderId } })
     if (!existing || existing.projectId !== projectId) {
-      return NextResponse.json({ error: 'الممول غير موجود لهذا المشروع' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'الممول غير موجود لهذا المشروع', 'Funder not found for this project') }, { status: 404 })
     }
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { organizationId: true } })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      return NextResponse.json({ error: 'صيغة JSON غير صالحة' }, { status: 400 })
+      return NextResponse.json({ error: pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format') }, { status: 400 })
     }
 
     const parsed = updateProjectFunderSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات التحديث غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات التحديث غير صحيحة', 'Invalid update data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -52,7 +54,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         const normalized = normalizeAttributionShare(raw)
         attributionShare = normalized.share
         if (normalized.wasClamped) {
-          clampWarning = 'تم تعديل النسبة المدخلة يدويًا لتقع ضمن النطاق المسموح 0-100%'
+          clampWarning = pick(lang, 'تم تعديل النسبة المدخلة يدويًا لتقع ضمن النطاق المسموح 0-100%', 'The manually entered share was adjusted to fall within the allowed 0–100% range')
         }
       } else {
         const computed = computeCapitalShareAttribution(nextFundingAmount, nextProjectTotalValue)
@@ -61,7 +63,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         } else if (data.attributionShare !== undefined) {
           const normalized = normalizeAttributionShare(data.attributionShare)
           attributionShare = normalized.share
-          clampWarning = 'تعذّر حساب النسبة من المبالغ المُدخلة؛ تم استخدام النسبة المُدخلة مباشرة'
+          clampWarning = pick(lang, 'تعذّر حساب النسبة من المبالغ المُدخلة؛ تم استخدام النسبة المُدخلة مباشرة', 'The share could not be calculated from the entered amounts; the entered share was used directly')
         }
       }
     }
@@ -100,11 +102,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true, funder: updated, warnings: [clampWarning].filter(Boolean) })
   } catch (error) {
     console.error('Failed to update project funder:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء تحديث الممول' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء تحديث الممول', 'An error occurred while updating the funder') }, { status: 500 })
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId, funderId } = await params
     const auth = await requireProjectAccess(projectId, 'project:update')
@@ -112,7 +115,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
     const existing = await db.projectFunder.findUnique({ where: { id: funderId } })
     if (!existing || existing.projectId !== projectId) {
-      return NextResponse.json({ error: 'الممول غير موجود لهذا المشروع' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'الممول غير موجود لهذا المشروع', 'Funder not found for this project') }, { status: 404 })
     }
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { organizationId: true } })
@@ -138,6 +141,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Failed to delete project funder:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء حذف الممول' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء حذف الممول', 'An error occurred while deleting the funder') }, { status: 500 })
   }
 }

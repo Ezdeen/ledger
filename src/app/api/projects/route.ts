@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requirePermission, projectScopeFilter } from '@/lib/authorization'
 import { createProjectSchema } from '@/lib/validation'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const lang = localeFromRequest(request)
   try {
     const auth = await requirePermission('project:read')
     if (!auth.authorized) return auth.response
@@ -12,7 +14,7 @@ export async function GET() {
 
     if (!user.organizationId) {
       return NextResponse.json(
-        { error: 'المستخدم غير مرتبط بأي مؤسسة' },
+        { error: pick(lang, 'المستخدم غير مرتبط بأي مؤسسة', 'The user is not linked to any organization') },
         { status: 400 },
       )
     }
@@ -44,13 +46,14 @@ export async function GET() {
   } catch (error) {
     console.error('List projects error:', error)
     return NextResponse.json(
-      { error: 'حدث خطأ أثناء جلب المشاريع' },
+      { error: pick(lang, 'حدث خطأ أثناء جلب المشاريع', 'An error occurred while fetching projects') },
       { status: 500 },
     )
   }
 }
 
 export async function POST(request: NextRequest) {
+  const lang = localeFromRequest(request)
   try {
     const auth = await requirePermission('project:create')
     if (!auth.authorized) return auth.response
@@ -59,7 +62,7 @@ export async function POST(request: NextRequest) {
 
     if (!user.organizationId) {
       return NextResponse.json(
-        { error: 'المستخدم غير مرتبط بأي مؤسسة. يجب إنشاء Organization وعضوية UserMembership أولًا.' },
+        { error: pick(lang, 'المستخدم غير مرتبط بأي مؤسسة. يجب إنشاء Organization وعضوية UserMembership أولًا.', 'The user is not linked to any organization. Create an Organization and a UserMembership first.') },
         { status: 400 },
       )
     }
@@ -70,7 +73,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: 'بيانات المشروع غير صحيحة',
+          error: pick(lang, 'بيانات المشروع غير صحيحة', 'Invalid project data'),
           details: parsed.error.flatten(),
         },
         { status: 400 },
@@ -86,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     if (!org) {
       return NextResponse.json(
-        { error: 'المؤسسة المرتبطة بالمستخدم غير موجودة. أعد seed لبيانات Organization وUserMembership.' },
+        { error: pick(lang, 'المؤسسة المرتبطة بالمستخدم غير موجودة. أعد seed لبيانات Organization وUserMembership.', 'The organization linked to the user does not exist. Re-seed the Organization and UserMembership data.') },
         { status: 400 },
       )
     }
@@ -104,7 +107,7 @@ export async function POST(request: NextRequest) {
     if (existingProject) {
       return NextResponse.json(
         {
-          error: 'رمز المشروع مستخدم مسبقًا داخل نفس المؤسسة',
+          error: pick(lang, 'رمز المشروع مستخدم مسبقًا داخل نفس المؤسسة', 'The project code is already used within the same organization'),
           field: 'code',
         },
         { status: 400 },
@@ -124,7 +127,7 @@ export async function POST(request: NextRequest) {
       if (!managerMembership) {
         return NextResponse.json(
           {
-            error: 'مدير المشروع المحدد غير موجود داخل هذه المؤسسة',
+            error: pick(lang, 'مدير المشروع المحدد غير موجود داخل هذه المؤسسة', 'The selected project manager does not exist in this organization'),
             field: 'managerId',
           },
           { status: 400 },
@@ -380,13 +383,13 @@ export async function POST(request: NextRequest) {
       error.code === 'P2002'
     ) {
       return NextResponse.json(
-        { error: 'توجد قيمة مكررة في قاعدة البيانات، تحقق من رمز المشروع أو رقم الجهاز' },
+        { error: pick(lang, 'توجد قيمة مكررة في قاعدة البيانات، تحقق من رمز المشروع أو رقم الجهاز', 'A duplicate value exists in the database; check the project code or the device number') },
         { status: 400 },
       )
     }
 
     return NextResponse.json(
-      { error: 'حدث خطأ أثناء إنشاء المشروع', details: String(error) },
+      { error: pick(lang, 'حدث خطأ أثناء إنشاء المشروع', 'An error occurred while creating the project'), details: String(error) },
       { status: 500 },
     )
   }

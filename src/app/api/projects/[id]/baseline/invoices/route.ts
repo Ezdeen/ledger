@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { createProjectBaselineInvoiceSchema } from '@/lib/validation'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -16,6 +17,7 @@ const MAX_INVOICES_PER_CATEGORY = 24
 // POST /api/projects/[id]/baseline/invoices                → إضافة فاتورة واحدة
 
 export async function GET(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     const auth = await requireProjectAccess(projectId, 'project:read')
@@ -31,30 +33,31 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ invoices })
   } catch (error) {
     console.error('Failed to fetch baseline invoices:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء جلب الفواتير' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء جلب الفواتير', 'An error occurred while fetching invoices') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     const auth = await requireProjectAccess(projectId, 'calculation:run')
     if (!auth.authorized) return auth.response
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true, organizationId: true } })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      return NextResponse.json({ error: 'صيغة JSON غير صالحة' }, { status: 400 })
+      return NextResponse.json({ error: pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format') }, { status: 400 })
     }
 
     const parsed = createProjectBaselineInvoiceSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات الفاتورة غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات الفاتورة غير صحيحة', 'Invalid invoice data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     })
     if (existingCount >= MAX_INVOICES_PER_CATEGORY) {
       return NextResponse.json(
-        { error: `الحد الأقصى ${MAX_INVOICES_PER_CATEGORY} فاتورة لكل فئة لهذا المشروع` },
+        { error: pick(lang, `الحد الأقصى ${MAX_INVOICES_PER_CATEGORY} فاتورة لكل فئة لهذا المشروع`, `The maximum is ${MAX_INVOICES_PER_CATEGORY} invoices per category for this project`) },
         { status: 400 },
       )
     }
@@ -82,7 +85,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     })
     if (duplicate) {
       return NextResponse.json(
-        { error: 'توجد فاتورة مُسجَّلة مسبقًا لهذا الشهر/السنة - يمكنك تعديلها بدل إضافة فاتورة جديدة' },
+        { error: pick(lang, 'توجد فاتورة مُسجَّلة مسبقًا لهذا الشهر/السنة - يمكنك تعديلها بدل إضافة فاتورة جديدة', 'An invoice is already recorded for this month/year — you can edit it instead of adding a new one') },
         { status: 409 },
       )
     }
@@ -115,6 +118,6 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true, invoice }, { status: 201 })
   } catch (error) {
     console.error('Failed to create baseline invoice:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء إضافة الفاتورة' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء إضافة الفاتورة', 'An error occurred while adding the invoice') }, { status: 500 })
   }
 }

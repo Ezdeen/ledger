@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireProjectAccess } from '@/lib/authorization'
 import { db } from '@/lib/db'
 import { updateProjectSchema } from '@/lib/validation'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface RouteContext {
   params: Promise<{ id: string }>
@@ -107,12 +108,13 @@ async function readJson(request: NextRequest): Promise<
   | { ok: true; value: unknown }
   | { ok: false; response: NextResponse }
 > {
+  const lang = localeFromRequest(request)
   try {
     return { ok: true, value: await request.json() }
   } catch {
     return {
       ok: false,
-      response: errorResponse('صيغة JSON غير صالحة', 400),
+      response: errorResponse(pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format'), 400),
     }
   }
 }
@@ -144,9 +146,10 @@ function buildProjectUpdateData(
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: RouteContext,
 ) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const auth = await requireProjectAccess(id, 'project:read')
@@ -197,13 +200,13 @@ export async function GET(
     })
 
     if (!project) {
-      return errorResponse('المشروع غير موجود', 404)
+      return errorResponse(pick(lang, 'المشروع غير موجود', 'Project not found'), 404)
     }
 
     return NextResponse.json({ project })
   } catch (error) {
     console.error('Failed to get project:', error)
-    return errorResponse('حدث خطأ أثناء جلب المشروع', 500)
+    return errorResponse(pick(lang, 'حدث خطأ أثناء جلب المشروع', 'An error occurred while fetching the project'), 500)
   }
 }
 
@@ -211,6 +214,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: RouteContext,
 ) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const auth = await requireProjectAccess(id, 'project:update')
@@ -231,7 +235,7 @@ export async function PATCH(
     })
 
     if (!existingProject) {
-      return errorResponse('المشروع غير موجود', 404)
+      return errorResponse(pick(lang, 'المشروع غير موجود', 'Project not found'), 404)
     }
 
     const json = await readJson(request)
@@ -245,14 +249,14 @@ export async function PATCH(
       json.value === null ||
       Array.isArray(json.value)
     ) {
-      return errorResponse('يجب أن يكون جسم الطلب كائن JSON', 400)
+      return errorResponse(pick(lang, 'يجب أن يكون جسم الطلب كائن JSON', 'The request body must be a JSON object'), 400)
     }
 
     const body = json.value as Record<string, unknown>
     const parsed = updateProjectSchema.safeParse(body)
 
     if (!parsed.success) {
-      return errorResponse('بيانات التحديث غير صحيحة', 400, {
+      return errorResponse(pick(lang, 'بيانات التحديث غير صحيحة', 'Invalid update data'), 400, {
         details: parsed.error.flatten(),
       })
     }
@@ -260,7 +264,7 @@ export async function PATCH(
     const data = parsed.data
 
     if (data.status !== undefined && !isProjectStatus(data.status)) {
-      return errorResponse('حالة المشروع غير صالحة', 400, {
+      return errorResponse(pick(lang, 'حالة المشروع غير صالحة', 'Invalid project status'), 400, {
         field: 'status',
       })
     }
@@ -277,7 +281,7 @@ export async function PATCH(
       })
 
       if (duplicateProject) {
-        return errorResponse('رمز المشروع مستخدم مسبقًا', 409, {
+        return errorResponse(pick(lang, 'رمز المشروع مستخدم مسبقًا', 'The project code is already in use'), 409, {
           field: 'code',
         })
       }
@@ -295,7 +299,7 @@ export async function PATCH(
 
       if (!managerMembership) {
         return errorResponse(
-          'مدير المشروع غير موجود داخل المؤسسة أو أن عضويته غير نشطة',
+          pick(lang, 'مدير المشروع غير موجود داخل المؤسسة أو أن عضويته غير نشطة', 'The project manager does not exist in the organization or their membership is inactive'),
           400,
           { field: 'managerId' },
         )
@@ -305,7 +309,7 @@ export async function PATCH(
     const updateData = buildProjectUpdateData(body, data)
 
     if (Object.keys(updateData).length === 0) {
-      return errorResponse('لم يتم تقديم أي حقول قابلة للتحديث', 400)
+      return errorResponse(pick(lang, 'لم يتم تقديم أي حقول قابلة للتحديث', 'No updatable fields were provided'), 400)
     }
 
     const nextStatus =
@@ -320,7 +324,7 @@ export async function PATCH(
     if (nextStatus === 'active') {
       if (explicitlyClearsCommissioningDate) {
         return errorResponse(
-          'لا يمكن إزالة تاريخ التشغيل من مشروع نشط',
+          pick(lang, 'لا يمكن إزالة تاريخ التشغيل من مشروع نشط', 'The commissioning date cannot be removed from an active project'),
           400,
           { field: 'commissionedAt' },
         )
@@ -402,23 +406,24 @@ export async function PATCH(
     console.error('Failed to update project:', error)
 
     if (isPrismaError(error, 'P2025')) {
-      return errorResponse('المشروع غير موجود', 404)
+      return errorResponse(pick(lang, 'المشروع غير موجود', 'Project not found'), 404)
     }
 
     if (isPrismaError(error, 'P2002')) {
-      return errorResponse('رمز المشروع مستخدم مسبقًا', 409, {
+      return errorResponse(pick(lang, 'رمز المشروع مستخدم مسبقًا', 'The project code is already in use'), 409, {
         field: 'code',
       })
     }
 
-    return errorResponse('حدث خطأ أثناء تحديث المشروع', 500)
+    return errorResponse(pick(lang, 'حدث خطأ أثناء تحديث المشروع', 'An error occurred while updating the project'), 500)
   }
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: RouteContext,
 ) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const auth = await requireProjectAccess(id, 'project:delete')
@@ -443,7 +448,7 @@ export async function DELETE(
     })
 
     if (!existingProject) {
-      return errorResponse('المشروع غير موجود', 404)
+      return errorResponse(pick(lang, 'المشروع غير موجود', 'Project not found'), 404)
     }
 
     const hasProtectedRecords =
@@ -452,7 +457,7 @@ export async function DELETE(
 
     if (hasProtectedRecords) {
       return errorResponse(
-        'لا يمكن حذف مشروع يحتوي على توثيقات أو وحدات أثر. استخدم إيقاف المشروع بدلًا من الحذف.',
+        pick(lang, 'لا يمكن حذف مشروع يحتوي على توثيقات أو وحدات أثر. استخدم إيقاف المشروع بدلًا من الحذف.', 'A project with attestations or impact units cannot be deleted. Suspend the project instead of deleting it.'),
         409,
       )
     }
@@ -492,9 +497,9 @@ export async function DELETE(
     console.error('Failed to delete project:', error)
 
     if (isPrismaError(error, 'P2025')) {
-      return errorResponse('المشروع غير موجود', 404)
+      return errorResponse(pick(lang, 'المشروع غير موجود', 'Project not found'), 404)
     }
 
-    return errorResponse('حدث خطأ أثناء حذف المشروع', 500)
+    return errorResponse(pick(lang, 'حدث خطأ أثناء حذف المشروع', 'An error occurred while deleting the project'), 500)
   }
 }

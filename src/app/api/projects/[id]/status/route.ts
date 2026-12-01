@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { z } from 'zod'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -26,6 +27,7 @@ const statusUpdateSchema = z.object({
  * تغيير حالة المشروع مع فحص انتقال الحالة المسموح به.
  */
 export async function PATCH(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const auth = await requireProjectAccess(id, 'project:update')
@@ -36,7 +38,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const parsed = statusUpdateSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات الحالة غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات الحالة غير صحيحة', 'Invalid status data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -47,17 +49,21 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       select: { id: true, organizationId: true, code: true, name: true, status: true, commissionedAt: true },
     })
 
-    if (!existing) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!existing) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     if (existing.status === newStatus) {
-      return NextResponse.json({ success: true, message: 'المشروع في هذه الحالة مسبقًا', project: existing })
+      return NextResponse.json({ success: true, message: pick(lang, 'المشروع في هذه الحالة مسبقًا', 'The project is already in this status'), project: existing })
     }
 
     const allowed = ALLOWED_TRANSITIONS[existing.status] ?? []
     if (!allowed.includes(newStatus)) {
       return NextResponse.json(
         {
-          error: `غير مسموح بالانتقال من "${existing.status}" إلى "${newStatus}" مباشرةً`,
+          error: pick(
+            lang,
+            `غير مسموح بالانتقال من "${existing.status}" إلى "${newStatus}" مباشرةً`,
+            `Transition from "${existing.status}" to "${newStatus}" is not allowed directly`,
+          ),
           currentStatus: existing.status,
           requestedStatus: newStatus,
           allowedTransitions: allowed,
@@ -99,13 +105,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({
       success: true,
       project: updated,
-      message: `تم تغيير حالة المشروع إلى "${newStatus}"`,
+      message: pick(lang, `تم تغيير حالة المشروع إلى "${newStatus}"`, `Project status changed to "${newStatus}"`),
     })
   } catch (error) {
     console.error('Status change error:', error)
     if (error && typeof error === 'object' && 'code' in error && (error as { code: string }).code === 'P2025') {
-      return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
     }
-    return NextResponse.json({ error: 'حدث خطأ أثناء تغيير حالة المشروع', details: String(error) }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء تغيير حالة المشروع', 'An error occurred while changing the project status'), details: String(error) }, { status: 500 })
   }
 }

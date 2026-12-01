@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { updateProjectBaselineInvoiceSchema } from '@/lib/validation'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string; invoiceId: string }>
 }
 
 export async function PATCH(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId, invoiceId } = await params
     const auth = await requireProjectAccess(projectId, 'calculation:run')
@@ -15,23 +17,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const existing = await db.projectBaselineInvoice.findUnique({ where: { id: invoiceId } })
     if (!existing || existing.projectId !== projectId) {
-      return NextResponse.json({ error: 'الفاتورة غير موجودة لهذا المشروع' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'الفاتورة غير موجودة لهذا المشروع', 'Invoice not found for this project') }, { status: 404 })
     }
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { organizationId: true } })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      return NextResponse.json({ error: 'صيغة JSON غير صالحة' }, { status: 400 })
+      return NextResponse.json({ error: pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format') }, { status: 400 })
     }
 
     const parsed = updateProjectBaselineInvoiceSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات التحديث غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات التحديث غير صحيحة', 'Invalid update data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -53,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       })
       if (duplicate && duplicate.id !== invoiceId) {
         return NextResponse.json(
-          { error: 'توجد فاتورة أخرى مُسجَّلة مسبقًا لهذا الشهر/السنة' },
+          { error: pick(lang, 'توجد فاتورة أخرى مُسجَّلة مسبقًا لهذا الشهر/السنة', 'Another invoice is already recorded for this month/year') },
           { status: 409 },
         )
       }
@@ -85,11 +87,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true, invoice: updated })
   } catch (error) {
     console.error('Failed to update baseline invoice:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء تحديث الفاتورة' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء تحديث الفاتورة', 'An error occurred while updating the invoice') }, { status: 500 })
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId, invoiceId } = await params
     const auth = await requireProjectAccess(projectId, 'calculation:run')
@@ -97,7 +100,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
     const existing = await db.projectBaselineInvoice.findUnique({ where: { id: invoiceId } })
     if (!existing || existing.projectId !== projectId) {
-      return NextResponse.json({ error: 'الفاتورة غير موجودة لهذا المشروع' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'الفاتورة غير موجودة لهذا المشروع', 'Invoice not found for this project') }, { status: 404 })
     }
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { organizationId: true } })
@@ -123,6 +126,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Failed to delete baseline invoice:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء حذف الفاتورة' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء حذف الفاتورة', 'An error occurred while deleting the invoice') }, { status: 500 })
   }
 }

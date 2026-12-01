@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { fetchLiveWeather } from '@/lib/weather'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -18,6 +19,7 @@ interface Params {
  * WeatherObservation rows used for expected-yield calculations.
  */
 export async function GET(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id } = await params
     const auth = await requireProjectAccess(id, 'project:read')
@@ -29,13 +31,13 @@ export async function GET(request: NextRequest, { params }: Params) {
     })
 
     if (!project) {
-      return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+      return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
     }
 
     if (project.latitude === null || project.longitude === null) {
       return NextResponse.json(
         {
-          error: 'لا تتوفر إحداثيات (خط العرض/الطول) لهذا المشروع',
+          error: pick(lang, 'لا تتوفر إحداثيات (خط العرض/الطول) لهذا المشروع', 'No coordinates (latitude/longitude) are available for this project'),
           projectId: project.id,
         },
         { status: 422 },
@@ -47,7 +49,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (!weather) {
       return NextResponse.json(
         {
-          error: 'تعذّر جلب بيانات الطقس المباشرة حاليًا',
+          error: pick(lang, 'تعذّر جلب بيانات الطقس المباشرة حاليًا', 'Live weather data could not be fetched right now'),
           projectId: project.id,
         },
         { status: 502 },
@@ -62,6 +64,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     })
   } catch (error) {
     console.error('Live weather API error:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء جلب بيانات الطقس' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء جلب بيانات الطقس', 'An error occurred while fetching weather data') }, { status: 500 })
   }
 }

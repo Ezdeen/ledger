@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { createProjectFunderSchema } from '@/lib/validation'
 import { computeCapitalShareAttribution, normalizeAttributionShare, totalAttributionShare } from '@/lib/attribution'
+import { localeFromRequest, pick } from '@/lib/i18n'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -16,14 +17,15 @@ interface Params {
 // fundingAmount و projectTotalValue، تُحسب النسبة على الخادم (لا تُقبل من العميل
 // مباشرة) عبر صيغة PCAF: Outstanding Amount / (Equity + Debt).
 
-export async function GET(_request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     const auth = await requireProjectAccess(projectId, 'project:read')
     if (!auth.authorized) return auth.response
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true } })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     const funders = await db.projectFunder.findMany({
       where: { projectId },
@@ -37,11 +39,12 @@ export async function GET(_request: NextRequest, { params }: Params) {
     return NextResponse.json({ funders, attributionSummary: summary })
   } catch (error) {
     console.error('Failed to list project funders:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء جلب الممولين' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء جلب الممولين', 'An error occurred while fetching funders') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     // Reuses project:update — funder/attribution data is project configuration,
@@ -53,19 +56,19 @@ export async function POST(request: NextRequest, { params }: Params) {
       where: { id: projectId },
       select: { id: true, organizationId: true, currency: true },
     })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      return NextResponse.json({ error: 'صيغة JSON غير صالحة' }, { status: 400 })
+      return NextResponse.json({ error: pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format') }, { status: 400 })
     }
 
     const parsed = createProjectFunderSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات الممول غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات الممول غير صحيحة', 'Invalid funder data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -80,7 +83,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       const normalized = normalizeAttributionShare(data.attributionShare as number)
       attributionShare = normalized.share
       if (normalized.wasClamped) {
-        clampWarning = 'تم تعديل النسبة المدخلة يدويًا لتقع ضمن النطاق المسموح 0-100%'
+        clampWarning = pick(lang, 'تم تعديل النسبة المدخلة يدويًا لتقع ضمن النطاق المسموح 0-100%', 'The manually entered share was adjusted to fall within the allowed 0–100% range')
       }
     } else {
       const computed = computeCapitalShareAttribution(data.fundingAmount, data.projectTotalValue)
@@ -91,10 +94,10 @@ export async function POST(request: NextRequest, { params }: Params) {
         // explicitly supplied share while flagging it as effectively manual.
         const normalized = normalizeAttributionShare(data.attributionShare)
         attributionShare = normalized.share
-        clampWarning = 'تعذّر حساب النسبة من المبالغ المُدخلة؛ تم استخدام النسبة المُدخلة مباشرة'
+        clampWarning = pick(lang, 'تعذّر حساب النسبة من المبالغ المُدخلة؛ تم استخدام النسبة المُدخلة مباشرة', 'The share could not be calculated from the entered amounts; the entered share was used directly')
       } else {
         return NextResponse.json(
-          { error: 'أدخل مبلغ التمويل وقيمة المشروع الإجمالية، أو أدخل نسبة الإسناد يدويًا' },
+          { error: pick(lang, 'أدخل مبلغ التمويل وقيمة المشروع الإجمالية، أو أدخل نسبة الإسناد يدويًا', 'Enter the funding amount and the total project value, or enter the attribution share manually') },
           { status: 400 },
         )
       }
@@ -152,12 +155,16 @@ export async function POST(request: NextRequest, { params }: Params) {
       warnings: [
         clampWarning,
         projectedTotal.isOverAttributed
-          ? `مجموع نسب الإسناد النشطة لهذا المشروع أصبح ${projectedTotal.totalPct}% (يتجاوز 100%). راجع بيانات الممولين لتفادي احتساب نفس الأثر أكثر من مرة في تقارير أكثر من بنك.`
+          ? pick(
+              lang,
+              `مجموع نسب الإسناد النشطة لهذا المشروع أصبح ${projectedTotal.totalPct}% (يتجاوز 100%). راجع بيانات الممولين لتفادي احتساب نفس الأثر أكثر من مرة في تقارير أكثر من بنك.`,
+              `The active attribution shares for this project now total ${projectedTotal.totalPct}% (over 100%). Review the funders’ data to avoid counting the same impact more than once across several banks’ reports.`,
+            )
           : null,
       ].filter(Boolean),
     })
   } catch (error) {
     console.error('Failed to create project funder:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء إضافة الممول' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء إضافة الممول', 'An error occurred while adding the funder') }, { status: 500 })
   }
 }

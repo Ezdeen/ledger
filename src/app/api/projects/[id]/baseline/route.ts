@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireProjectAccess } from '@/lib/authorization'
 import { createProjectBaselineSchema } from '@/lib/validation'
 import { getEmissionFactor } from '@/lib/reference-data'
+import { localeFromRequest, pick } from '@/lib/i18n'
 import {
   computeEnergyBaseline,
   computeWaterBaseline,
@@ -27,14 +28,15 @@ interface Params {
 // baseline_metrics, standards_applied, dmrv_linkage_notes, esg_alignment) وتُحفظ أيضًا داخل
 // resultPayload لأغراض التدقيق والتصدير في تقارير ESG لاحقًا.
 
-export async function GET(_request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     const auth = await requireProjectAccess(projectId, 'project:read')
     if (!auth.authorized) return auth.response
 
     const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true } })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     const baselines = await db.projectBaseline.findMany({
       where: { projectId },
@@ -49,11 +51,12 @@ export async function GET(_request: NextRequest, { params }: Params) {
     })
   } catch (error) {
     console.error('Failed to fetch project baseline:', error)
-    return NextResponse.json({ error: 'حدث خطأ أثناء جلب خط الأساس' }, { status: 500 })
+    return NextResponse.json({ error: pick(lang, 'حدث خطأ أثناء جلب خط الأساس', 'An error occurred while fetching the baseline') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
+  const lang = localeFromRequest(request)
   try {
     const { id: projectId } = await params
     // نفس صلاحية تشغيل الحسابات الأخرى في المنصة (calculationSchema/calculations)
@@ -64,19 +67,19 @@ export async function POST(request: NextRequest, { params }: Params) {
       where: { id: projectId },
       select: { id: true, organizationId: true, country: true, currency: true },
     })
-    if (!project) return NextResponse.json({ error: 'المشروع غير موجود' }, { status: 404 })
+    if (!project) return NextResponse.json({ error: pick(lang, 'المشروع غير موجود', 'Project not found') }, { status: 404 })
 
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      return NextResponse.json({ error: 'صيغة JSON غير صالحة' }, { status: 400 })
+      return NextResponse.json({ error: pick(lang, 'صيغة JSON غير صالحة', 'Invalid JSON format') }, { status: 400 })
     }
 
     const parsed = createProjectBaselineSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'بيانات خط الأساس غير صحيحة', details: parsed.error.flatten() },
+        { error: pick(lang, 'بيانات خط الأساس غير صحيحة', 'Invalid baseline data'), details: parsed.error.flatten() },
         { status: 400 },
       )
     }
@@ -107,7 +110,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (category === 'RENEWABLE_ENERGY') {
       if (invoices.length === 0) {
         return NextResponse.json(
-          { error: 'أضف فاتورة كهرباء واحدة على الأقل (شهر/سنة/مبلغ) من جدول الفواتير قبل احتساب خط الأساس' },
+          { error: pick(lang, 'أضف فاتورة كهرباء واحدة على الأقل (شهر/سنة/مبلغ) من جدول الفواتير قبل احتساب خط الأساس', 'Add at least one electricity invoice (month/year/amount) to the invoice table before calculating the baseline') },
           { status: 400 },
         )
       }
@@ -135,7 +138,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       } else if (hasPumpData) {
         if (!data.baselinePeriodMonths) {
           return NextResponse.json(
-            { error: 'عدد الأشهر مطلوب عند الاحتساب عبر قدرة المضخة (بدون فواتير)' },
+            { error: pick(lang, 'عدد الأشهر مطلوب عند الاحتساب عبر قدرة المضخة (بدون فواتير)', 'The number of months is required when calculating from pump capacity (without invoices)') },
             { status: 400 },
           )
         }
@@ -144,8 +147,8 @@ export async function POST(request: NextRequest, { params }: Params) {
         return NextResponse.json(
           {
             error: invoices.length === 0
-              ? 'أضف فاتورة مياه واحدة على الأقل من جدول الفواتير، أو أدخل قدرة المضخة وساعات التشغيل اليومية'
-              : 'أدخل تعرفة المياه لكل لتر لاستخدام الفواتير المُدخلة',
+              ? pick(lang, 'أضف فاتورة مياه واحدة على الأقل من جدول الفواتير، أو أدخل قدرة المضخة وساعات التشغيل اليومية', 'Add at least one water invoice to the invoice table, or enter the pump capacity and daily operating hours')
+              : pick(lang, 'أدخل تعرفة المياه لكل لتر لاستخدام الفواتير المُدخلة', 'Enter the water tariff per liter to use the entered invoices'),
           },
           { status: 400 },
         )
@@ -276,7 +279,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     })
   } catch (error) {
     console.error('Failed to compute project baseline:', error)
-    const message = error instanceof Error ? error.message : 'حدث خطأ أثناء احتساب خط الأساس'
+    const message = error instanceof Error ? error.message : pick(lang, 'حدث خطأ أثناء احتساب خط الأساس', 'An error occurred while calculating the baseline')
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

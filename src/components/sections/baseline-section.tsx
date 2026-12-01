@@ -7,13 +7,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Search, Calculator, X, Loader2, FolderKanban, Zap, Droplet, TreePine } from 'lucide-react'
 import { ProjectBaselineManager, type BaselineProject } from '@/components/projects/project-baseline-manager'
+import { useLocale } from '@/components/providers/locale-provider'
 
-const PROJECT_TYPE_LABEL: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  grid_tied: { label: 'طاقة شمسية - مرتبط بالشبكة', icon: Zap },
-  hybrid: { label: 'طاقة شمسية - هجين', icon: Zap },
-  off_grid: { label: 'طاقة شمسية - مستقل', icon: Zap },
-  smart_irrigation: { label: 'ري ذكي', icon: Droplet },
-  afforestation: { label: 'تشجير', icon: TreePine },
+const PROJECT_TYPE_LABEL: Record<string, { label: string; labelEn: string; icon: React.ComponentType<{ className?: string }> }> = {
+  grid_tied: { label: 'طاقة شمسية - مرتبط بالشبكة', labelEn: 'Solar — grid-tied', icon: Zap },
+  hybrid: { label: 'طاقة شمسية - هجين', labelEn: 'Solar — hybrid', icon: Zap },
+  off_grid: { label: 'طاقة شمسية - مستقل', labelEn: 'Solar — off-grid', icon: Zap },
+  smart_irrigation: { label: 'ري ذكي', labelEn: 'Smart irrigation', icon: Droplet },
+  afforestation: { label: 'تشجير', labelEn: 'Afforestation', icon: TreePine },
 }
 
 /**
@@ -23,6 +24,8 @@ const PROJECT_TYPE_LABEL: Record<string, { label: string; icon: React.ComponentT
  * إضافة خط أساس جديد عبر زر (+) بنفس أسلوب بقية أقسام المنصة (مقارنة بـ project-funders-manager).
  */
 export function BaselineSection() {
+  const { t, locale } = useLocale()
+  const displayName = (p: { name: string; nameAr?: string | null }) => (locale === 'en' ? p.name : p.nameAr || p.name)
   const [projects, setProjects] = useState<BaselineProject[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -74,32 +77,34 @@ export function BaselineSection() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Calculator className="h-4 w-4 text-primary" />
-            حاسبة خط الأساس البيئي (dMRV Baseline)
+            {t('حاسبة خط الأساس البيئي (dMRV Baseline)', 'Environmental Baseline Calculator (dMRV Baseline)')}
           </CardTitle>
           <CardDescription>
-            ابحث عن مشروعك بالاسم لاحتساب أثره البيئي "قبل" اعتماد الحل الأخضر (فاتورة كهرباء/مياه تاريخية)،
-            ليصبح مرجع المقارنة الرسمي مع قراءات العدادات الفعلية بعد التركيب — دون أي كلفة إضافية على المنشأة.
+            {t(
+              'ابحث عن مشروعك بالاسم لاحتساب أثره البيئي "قبل" اعتماد الحل الأخضر (فاتورة كهرباء/مياه تاريخية)، ليصبح مرجع المقارنة الرسمي مع قراءات العدادات الفعلية بعد التركيب — دون أي كلفة إضافية على المنشأة.',
+              'Search for your project by name to calculate its environmental impact "before" adopting the green solution (historical electricity/water bill), so it becomes the official comparison reference against actual meter readings after installation — at no extra cost to the facility.',
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {!selected ? (
             <div className="relative max-w-md">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setIsSearchOpen(true) }}
                 onFocus={() => setIsSearchOpen(true)}
-                placeholder="اكتب اسم المشروع..."
+                placeholder={t('اكتب اسم المشروع...', 'Type the project name...')}
                 className="ps-9"
               />
               {isSearchOpen && (
                 <div className="absolute z-10 mt-1 w-full rounded-lg border bg-popover shadow-md max-h-64 overflow-y-auto">
                   {loading ? (
                     <div className="flex items-center justify-center py-4 text-xs text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin me-2" /> جاري تحميل المشاريع...
+                      <Loader2 className="h-3.5 w-3.5 animate-spin me-2" /> {t('جاري تحميل المشاريع...', 'Loading projects...')}
                     </div>
                   ) : filtered.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-muted-foreground">لا يوجد مشروع مطابق</p>
+                    <p className="py-4 text-center text-xs text-muted-foreground">{t('لا يوجد مشروع مطابق', 'No matching project')}</p>
                   ) : (
                     filtered.map((p) => {
                       const meta = PROJECT_TYPE_LABEL[p.projectType]
@@ -112,7 +117,7 @@ export function BaselineSection() {
                           className="w-full flex items-center gap-2 px-3 py-2 text-end text-sm hover:bg-muted transition-colors"
                         >
                           <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                          <span className="flex-1 min-w-0 truncate">{p.nameAr || p.name}</span>
+                          <span className="flex-1 min-w-0 truncate">{displayName(p)}</span>
                           <span className="text-[10px] text-muted-foreground shrink-0">{p.code}</span>
                         </button>
                       )
@@ -126,12 +131,12 @@ export function BaselineSection() {
               <div className="flex items-center gap-2 min-w-0">
                 <FolderKanban className="h-4 w-4 text-primary shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{selected.nameAr || selected.name}</p>
+                  <p className="text-sm font-medium truncate">{displayName(selected)}</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <Badge variant="outline" className="text-[10px]">{selected.code}</Badge>
                     {PROJECT_TYPE_LABEL[selected.projectType] && (
                       <Badge variant="outline" className="text-[10px]">
-                        {PROJECT_TYPE_LABEL[selected.projectType].label}
+                        {t(PROJECT_TYPE_LABEL[selected.projectType].label, PROJECT_TYPE_LABEL[selected.projectType].labelEn)}
                       </Badge>
                     )}
                   </div>
@@ -139,7 +144,7 @@ export function BaselineSection() {
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={handleClearSelection}>
                 <X className="h-3.5 w-3.5 me-1" />
-                تغيير المشروع
+                {t('تغيير المشروع', 'Change project')}
               </Button>
             </div>
           )}
