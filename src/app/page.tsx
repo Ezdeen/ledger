@@ -156,7 +156,7 @@ export default function Home() {
         />
 
         <main className="flex-1 p-4 md:p-6 overflow-x-hidden">
-          {section === 'dashboard' && <DashboardSection />}
+          {section === 'dashboard' && <DashboardSection onNavigate={setSection} />}
           {section === 'projects' && <ProjectsSection />}
           {section === 'baseline' && <BaselineSection />}
           {section === 'energy-performance' && <EnergyPerformanceSection />}

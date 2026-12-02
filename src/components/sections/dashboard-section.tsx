@@ -11,13 +11,15 @@ import {
   ShieldCheck,
   Activity,
   CheckCircle2,
-  XCircle,
   TrendingUp,
+  Trees,
+  Car,
 } from 'lucide-react'
 import { KpiCard } from '@/components/platform/kpi-card'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+import { BentoFeatures, type BentoFeatureKey } from '@/components/ui/animated-bento-features'
+import type { Section } from '@/components/platform/sidebar'
 import {
   AreaChart,
   Area,
@@ -77,8 +79,12 @@ interface DashboardData {
   lastUpdated: string
 }
 
-export function DashboardSection() {
-  const { t } = useLocale()
+interface DashboardSectionProps {
+  onNavigate?: (section: Section) => void
+}
+
+export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
+  const { t, locale, dir } = useLocale()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -136,6 +142,18 @@ export function DashboardSection() {
   // Chart colors
   const COLORS = ['#16a34a', '#0891b2', '#ca8a04', '#2563eb', '#dc2626']
 
+  const handleBentoCardAction = (key: BentoFeatureKey) => {
+    if (!onNavigate) return
+    const targetMap: Record<BentoFeatureKey, Section> = {
+      connect: 'integrations',
+      performance: 'data',
+      action: 'reports',
+      assets: 'calculations',
+      flow: 'attestations',
+    }
+    onNavigate(targetMap[key])
+  }
+
   return (
     <div className="space-y-5">
       {/* Top KPIs */}
@@ -190,15 +208,15 @@ export function DashboardSection() {
                 <CardTitle className="text-base">{t('اتجاه الإنتاج اليومي', 'Daily production trend')}</CardTitle>
                 <CardDescription className="text-xs">{t('آخر 30 يومًا - الطاقة والكربون المتجنب', 'Last 30 days — energy and avoided carbon')}</CardDescription>
               </div>
-              <div className="flex gap-2">
-                <Badge variant="outline" className="text-xs">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 me-1.5" />
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-xs bg-emerald-600" aria-hidden="true" />
                   {t('الطاقة (kWh)', 'Energy (kWh)')}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  <span className="h-2 w-2 rounded-full bg-teal-500 me-1.5" />
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-xs bg-cyan-600" aria-hidden="true" />
                   CO₂e (kg)
-                </Badge>
+                </span>
               </div>
             </div>
           </CardHeader>
@@ -338,6 +356,77 @@ export function DashboardSection() {
         />
       </div>
 
+      {/* Eco Ledger Capabilities Bento Overview */}
+      <BentoFeatures
+        dir={dir}
+        accent="#16a34a"
+        heading={
+          locale === 'ar'
+            ? 'منظومة Eco Ledger للقياس والتحقق الرقمي'
+            : 'Eco Ledger dMRV & ESG Ecosystem'
+        }
+        subheading={
+          locale === 'ar'
+            ? 'ربط العدادات والمحولات والقياس الحي وتقارير ESG وتوثيق Hedera في لوحة موحدة'
+            : 'Unified meter & inverter telemetry, live dMRV measurement, ESG reporting, and Hedera attestation'
+        }
+        liveLabel={t('قياس حي', 'Live dMRV')}
+        livePercent={kpis.dataQualityRate}
+        actionLabel={t('تصدير تقرير ESG', 'Export ESG report')}
+        flowLabels={
+          locale === 'ar'
+            ? ['قراءات المحولات', 'عدادات المياه', 'الكربون المتجنب', 'توثيق Hedera', 'بيانات الفضاء']
+            : ['Inverter Feeds', 'Water Meters', 'Avoided Carbon', 'Hedera Proof', 'Space Data']
+        }
+        logo={
+          <div className="h-12 w-12 rounded-xl bg-white p-1 shadow-sm overflow-hidden flex items-center justify-center">
+            <img
+              src="/assets/aistudio/logo_3e906c96.jpg"
+              alt={t('شعار Eco Ledger', 'Eco Ledger logo')}
+              className="h-full w-full object-contain rounded-lg"
+            />
+          </div>
+        }
+        features={{
+          connect: {
+            title: t('ربط العدادات والمحولات', 'Meters & Inverters Connected'),
+            description: t(
+              `${kpis.connectedDevices} من أصل ${kpis.totalDevices} جهازًا متصلًا حاليًا لجمع قراءات الطاقة والمياه تلقائيًا.`,
+              `${kpis.connectedDevices} of ${kpis.totalDevices} devices actively streaming solar inverter and water meter telemetry.`,
+            ),
+          },
+          performance: {
+            title: t('القياس البيئي الموثوق', 'Honest Environmental Measurement'),
+            description: t(
+              `نسبة جودة البيانات المتحققة ${kpis.dataQualityRate}% مع استبعاد القراءات المشبوهة والمرفوضة تلقائيًا.`,
+              `${kpis.dataQualityRate}% verified data quality rate with suspect and rejected readings filtered automatically.`,
+            ),
+          },
+          action: {
+            title: t('تقارير ESG بنقرة واحدة', 'ESG Reports in One Click'),
+            description: t(
+              'أصدر تقارير الاستدامة والمطابقة الموثقة بصيغة PDF والبيانات المعتمدة للبنوك والمستثمرين.',
+              'Generate bank-ready ESG & dMRV sustainability reports in one click without manual spreadsheets.',
+            ),
+          },
+          assets: {
+            title: t('الكربون المتجنب والأثر البيئي', 'Avoided Carbon & Impact Assets'),
+            description: t(
+              `تم توثيق تجنّب ${fmt(kpis.totalCo2AvoidedTons)} طن CO₂e وإنتاج ${fmtCompact(kpis.totalEnergyKwh)} kWh عبر ${kpis.activeProjects} مشاريع نشطة.`,
+              `${fmt(kpis.totalCo2AvoidedTons)} tCO₂e avoided and ${fmtCompact(kpis.totalEnergyKwh)} kWh generated across ${kpis.activeProjects} active projects.`,
+            ),
+          },
+          flow: {
+            title: t('تدفق البيانات وتوثيق Hedera', 'Hedera Attestation & Data Flow'),
+            description: t(
+              `${fmt(kpis.confirmedAttestations)} تأكيدًا مسجلًا على شبكة Hedera لربط القراءات الميدانية والفضائية بسجل غير قابل للتعديل.`,
+              `${fmt(kpis.confirmedAttestations)} confirmed Hedera attestations anchoring field and satellite telemetry to an immutable ledger.`,
+            ),
+          },
+        }}
+        onCardAction={onNavigate ? handleBentoCardAction : undefined}
+      />
+
       {/* Equivalences + Project Ranking */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Equivalences */}
@@ -348,8 +437,8 @@ export function DashboardSection() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900 text-2xl">
-                🌳
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 shrink-0">
+                <Trees className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="flex-1">
                 <p className="text-xs text-muted-foreground">{t('أشجار مكافئة', 'Tree equivalent')}</p>
@@ -358,8 +447,8 @@ export function DashboardSection() {
               </div>
             </div>
             <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900 text-2xl">
-                🚗
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 shrink-0">
+                <Car className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="flex-1">
                 <p className="text-xs text-muted-foreground">{t('كم سيارة متجنّب', 'Car km avoided')}</p>
