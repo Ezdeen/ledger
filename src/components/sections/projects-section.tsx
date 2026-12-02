@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MagneticButton, SegmentedTabs } from '@/components/ui/eco-controls'
 import { useLocale } from '@/components/providers/locale-provider'
 import { StatusBadge } from '@/components/platform/status-badge'
 import { ProjectFormModal } from '@/components/projects/project-form-modal'
@@ -211,51 +212,52 @@ export function ProjectsSection() {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Card key={i} className="h-72 animate-pulse bg-muted/40" />
+          <Card key={i} className="h-72 rounded-[20px] animate-pulse bg-muted/60 border-border/40" />
         ))}
       </div>
     )
   }
 
+  const statusCounts = {
+    all: projects.length,
+    active: projects.filter((p) => p.status === 'active').length,
+    under_review: projects.filter((p) => p.status === 'under_review').length,
+    draft: projects.filter((p) => p.status === 'draft').length,
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t('بحث بالاسم، الرمز، السيريال، أو الممول...', 'Search by name, code, serial number, or funder...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ps-9"
+            className="ps-10 pe-4 h-11 rounded-full bg-card border-border/50 eco-shadow"
           />
         </div>
-        <div className="flex items-center gap-1.5 bg-muted/40 rounded-lg p-1">
-          {[
-            { value: 'all', label: t('الكل', 'All') },
-            { value: 'active', label: t('نشط', 'Active') },
-            { value: 'under_review', label: t('قيد المراجعة', 'Under review') },
-            { value: 'draft', label: t('مسودة', 'Draft') },
-          ].map((s) => (
-            <Button
-              key={s.value}
-              size="sm"
-              variant={filterStatus === s.value ? 'default' : 'ghost'}
-              className="h-8"
-              onClick={() => setFilterStatus(s.value)}
-            >
-              {s.label}
-            </Button>
-          ))}
-        </div>
+        <SegmentedTabs
+          layoutId="projects-status-pill"
+          ariaLabel={t('تصفية حالة المشاريع', 'Filter project status')}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          options={[
+            { value: 'all', label: t('الكل', 'All'), count: statusCounts.all },
+            { value: 'active', label: t('نشط', 'Active'), count: statusCounts.active },
+            { value: 'under_review', label: t('قيد المراجعة', 'Under review'), count: statusCounts.under_review },
+            { value: 'draft', label: t('مسودة', 'Draft'), count: statusCounts.draft },
+          ]}
+        />
         {canCreateProject && (
-          <Button className="bg-primary" onClick={handleNew}>
-            <Plus className="h-4 w-4 me-1" />
-            {t('مشروع جديد', 'New project')}
-          </Button>
+          <MagneticButton variant="primary" onClick={handleNew}>
+            <Plus className="h-4 w-4" />
+            <span>{t('مشروع جديد', 'New project')}</span>
+          </MagneticButton>
         )}
       </div>
 
-      <div className="text-sm text-muted-foreground">
+      <div className="text-sm text-muted-foreground px-1">
         {t(`عرض ${filtered.length} من ${projects.length} مشروع`, `Showing ${filtered.length} of ${projects.length} projects`)}
       </div>
 
@@ -269,22 +271,30 @@ export function ProjectsSection() {
           const attestationsCount = p?._count?.attestations ?? 0
 
           return (
-            <Card key={p.id} className="overflow-hidden hover:shadow-lg transition-shadow group">
-              <CardHeader className="pb-3 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-950/20">
+            <Card
+              key={p.id}
+              className="overflow-hidden rounded-[20px] border-border/50 bg-card eco-shadow transition-all duration-200 hover:-translate-y-1 hover:shadow-lg group"
+            >
+              <CardHeader className="pb-3 border-b border-border/50">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--fy-soft)] text-[var(--fy-text)] shrink-0">
                       <FolderKanban className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
                       <CardTitle className="text-base truncate">{t(p.nameAr || p.name, p.name)}</CardTitle>
-                      <p className="text-xs text-muted-foreground mt-0.5">{p.code}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{p.code}</p>
                     </div>
                   </div>
                   {canCreateProject && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 opacity-60 group-hover:opacity-100" disabled={actionLoadingId === p.id}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-full shrink-0 opacity-70 group-hover:opacity-100 hover:bg-[var(--fy-soft)]"
+                          disabled={actionLoadingId === p.id}
+                        >
                           {actionLoadingId === p.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
@@ -358,10 +368,10 @@ export function ProjectsSection() {
 
                 <ProjectWeatherWidget projectId={p.id} latitude={p.latitude} longitude={p.longitude} />
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2 rounded-lg bg-muted/40">
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mb-0.5">
-                      <Zap className="h-3 w-3" />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="p-3 rounded-[14px] bg-muted/65">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5">
+                      <Zap className="h-3 w-3 text-[var(--fy-mark)]" />
                       {t('القدرة', 'Capacity')}
                     </div>
                     <p className="text-sm font-bold tabular-nums">
@@ -369,9 +379,9 @@ export function ProjectsSection() {
                       <span className="text-xs font-normal text-muted-foreground">kWp</span>
                     </p>
                   </div>
-                  <div className="p-2 rounded-lg bg-muted/40">
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mb-0.5">
-                      <DollarSign className="h-3 w-3" />
+                  <div className="p-3 rounded-[14px] bg-muted/65">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5">
+                      <DollarSign className="h-3 w-3 text-[var(--fy-mark)]" />
                       {t('التعرفة', 'Tariff')}
                     </div>
                     <p className="text-sm font-bold tabular-nums">
@@ -382,7 +392,7 @@ export function ProjectsSection() {
                 </div>
 
                 {p.inverterSerial && (
-                  <div className="flex items-center gap-2 text-xs p-2 rounded-lg bg-muted/30">
+                  <div className="flex items-center gap-2 text-xs p-2.5 rounded-[14px] bg-muted/45">
                     <Cpu className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="text-muted-foreground">{t('إنفرتر:', 'Inverter:')}</span>
                     <code className="font-mono text-[11px] truncate">{p.inverterSerial}</code>
@@ -390,14 +400,14 @@ export function ProjectsSection() {
                 )}
 
                 {(p.sponsorName || p.sponsorPhone) && (
-                  <div className="p-2 rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900">
-                    <div className="flex items-center gap-1.5 text-[10px] text-violet-700 dark:text-violet-400 mb-1">
+                  <div className="p-2.5 rounded-[14px] bg-[var(--fy-soft)]/55 border border-border/40">
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--fy-text)] mb-1">
                       <User className="h-3 w-3" />
                       <span className="font-medium">{t('المراقب / الممول', 'Monitor / Funder')}</span>
                     </div>
                     {p.sponsorName && <p className="text-xs font-medium truncate">{p.sponsorName}</p>}
                     {p.sponsorPhone && (
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+                      <div className="flex items-center gap-1 text-[10.5px] text-muted-foreground mt-0.5">
                         <Phone className="h-2.5 w-2.5" />
                         <span className="font-mono" dir="ltr">{p.sponsorPhone}</span>
                       </div>
@@ -405,23 +415,23 @@ export function ProjectsSection() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t">
+                <div className="grid grid-cols-3 gap-2 text-center pt-3 border-t border-border/60">
                   <div>
                     <p className="text-base font-bold tabular-nums">{fmtNum(sitesCount, intl)}</p>
-                    <p className="text-[10px] text-muted-foreground">{t('مواقع', 'Sites')}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{t('مواقع', 'Sites')}</p>
                   </div>
                   <div>
                     <p className="text-base font-bold tabular-nums">{fmtNum(devicesCount, intl)}</p>
-                    <p className="text-[10px] text-muted-foreground">{t('أجهزة', 'Devices')}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{t('أجهزة', 'Devices')}</p>
                   </div>
                   <div>
                     <p className="text-base font-bold tabular-nums">{fmtNum(readingsCount, intl)}</p>
-                    <p className="text-[10px] text-muted-foreground">{t('قراءة', 'Readings')}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{t('قراءة', 'Readings')}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t">
-                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="flex items-center justify-between pt-2.5 border-t border-border/60">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Calendar className="h-3 w-3" />
                     {p.commissionedAt
                       ? `${t('تشغيل:', 'Commissioned:')} ${new Date(p.commissionedAt).toLocaleDateString(intl)}`
@@ -431,12 +441,12 @@ export function ProjectsSection() {
                   </div>
                   <div className="flex items-center gap-1">
                     {casesCount > 0 && (
-                      <Badge variant="outline" className="text-xs text-amber-700 border-amber-300">
+                      <Badge variant="outline" className="text-xs text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700">
                         {fmtNum(casesCount, intl)} {t('حالة', casesCount === 1 ? 'case' : 'cases')}
                       </Badge>
                     )}
                     {attestationsCount > 0 && (
-                      <Badge variant="outline" className="text-xs text-emerald-700 border-emerald-300">
+                      <Badge variant="outline" className="text-xs text-[var(--fy-text)] border-[var(--fy-line)]">
                         {fmtNum(attestationsCount, intl)} {t('توثيق', attestationsCount === 1 ? 'attestation' : 'attestations')}
                       </Badge>
                     )}
@@ -444,21 +454,19 @@ export function ProjectsSection() {
                 </div>
 
                 {canCreateProject && p.status !== 'active' && p.status !== 'decommissioned' && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-full text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                    className="eco-ghost-btn w-full h-10 rounded-full inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-[var(--fy-text)] transition-colors disabled:opacity-50"
                     onClick={() => handleCommission(p)}
                     disabled={actionLoadingId === p.id}
                   >
                     {actionLoadingId === p.id ? (
-                      <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <PlayCircle className="h-3.5 w-3.5 me-1" />
+                      <PlayCircle className="h-3.5 w-3.5" />
                     )}
-                    {t('تشغيل رسمي', 'Commission officially')}
-                  </Button>
+                    <span>{t('تشغيل رسمي', 'Commission officially')}</span>
+                  </button>
                 )}
               </CardContent>
             </Card>
@@ -467,15 +475,15 @@ export function ProjectsSection() {
       </div>
 
       {filtered.length === 0 && (
-        <Card>
+        <Card className="rounded-[20px] border-border/50 eco-shadow">
           <CardContent className="flex flex-col items-center justify-center py-16 text-center">
             <FolderKanban className="h-12 w-12 text-muted-foreground/50 mb-3" />
             <p className="text-muted-foreground mb-4">{t('لا توجد مشاريع مطابقة', 'No matching projects')}</p>
             {canCreateProject && (
-              <Button onClick={handleNew} className="bg-primary">
-                <Plus className="h-4 w-4 me-1" />
-                {t('إنشاء أول مشروع', 'Create your first project')}
-              </Button>
+              <MagneticButton variant="primary" onClick={handleNew}>
+                <Plus className="h-4 w-4" />
+                <span>{t('إنشاء أول مشروع', 'Create your first project')}</span>
+              </MagneticButton>
             )}
           </CardContent>
         </Card>

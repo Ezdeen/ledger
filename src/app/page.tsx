@@ -56,6 +56,7 @@ export default function Home() {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
   const [user, setUser] = useState<any | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [refreshTick, setRefreshTick] = useState(0)
   const { locale, setLocale, intl } = useLocale()
 
   // Check auth on mount
@@ -135,8 +136,13 @@ export default function Home() {
   const title = meta.title[locale] ?? meta.title.ar
   const subtitle = meta.subtitle[locale] ?? meta.subtitle.ar
 
+  const handleRefresh = () => {
+    setRefreshTick((n) => n + 1)
+    setLastUpdatedAt(new Date())
+  }
+
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background md:p-3 lg:p-4 md:gap-3 lg:gap-4 eco-motion-safe">
       <Sidebar
         current={section}
         onNavigate={setSection}
@@ -146,16 +152,19 @@ export default function Home() {
         onLocaleChange={setLocale}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 gap-3 lg:gap-4">
         <Header
           title={title}
           subtitle={subtitle}
           lastUpdated={lastUpdatedAt ? lastUpdatedAt.toLocaleString(intl, { timeZone: 'Asia/Riyadh' }) : ''}
+          onRefresh={handleRefresh}
+          onNavigate={setSection}
+          userRole={user?.role}
           locale={locale}
           onLocaleChange={setLocale}
         />
 
-        <main className="flex-1 p-4 md:p-6 overflow-x-hidden">
+        <main key={refreshTick} className="flex-1 p-3.5 md:p-2 overflow-x-hidden">
           {section === 'dashboard' && <DashboardSection onNavigate={setSection} />}
           {section === 'projects' && <ProjectsSection />}
           {section === 'baseline' && <BaselineSection />}
@@ -174,7 +183,7 @@ export default function Home() {
           {section === 'audit' && <AuditSection />}
           {section === 'users' && user?.role === 'org_admin' && <UserManagementSection />}
           {section === 'users' && user?.role !== 'org_admin' && (
-            <Card>
+            <Card className="rounded-[20px] border-border/50 eco-shadow">
               <CardContent className="flex flex-col items-center justify-center py-16 text-center">
                 <Shield className="h-12 w-12 text-muted-foreground/50 mb-3" />
                 <p className="text-muted-foreground">{appCopy[locale].accessDenied}</p>
@@ -185,20 +194,18 @@ export default function Home() {
           {section === 'settings' && <SettingsSection />}
         </main>
 
-        <footer className="mt-auto border-t bg-card py-4 px-6">
+        <footer className="mt-auto rounded-none md:rounded-[20px] border-t md:border border-border/50 bg-[var(--fy-shell)] py-3.5 px-5 eco-shadow">
           <div className="flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
               <span>© 2026 Eco Ledger</span>
-              <span>•</span>
+              <span>·</span>
               <span>{appCopy[locale].platformDescription}</span>
             </div>
             <div className="flex items-center gap-3">
               <span>{appCopy[locale].user} {user?.name || user?.email}</span>
-              <span>•</span>
-              <span>v1.0 MVP</span>
-              <span>•</span>
+              <span>·</span>
               <span>GHG Protocol Scope 2</span>
-              <span>•</span>
+              <span>·</span>
               <span>Hedera Testnet</span>
             </div>
           </div>

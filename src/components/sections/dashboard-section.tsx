@@ -124,10 +124,10 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Card key={i} className="h-32 animate-pulse bg-muted/40" />
+            <Card key={i} className="h-[152px] rounded-[20px] animate-pulse bg-muted/60 border-border/40" />
           ))}
         </div>
-        <Card className="h-96 animate-pulse bg-muted/40" />
+        <Card className="h-96 rounded-[20px] animate-pulse bg-muted/60 border-border/40" />
       </div>
     )
   }
@@ -159,6 +159,7 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
       {/* Top KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <KpiCard
+          hero
           label={t('إجمالي الطاقة المُنتجة', 'Total energy produced')}
           value={fmtCompact(kpis.totalEnergyKwh)}
           unit="kWh"
@@ -167,6 +168,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           trend={periodTrends.energy ?? undefined}
           trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`${t('القدرة المنصوبة:', 'Installed capacity:')} ${fmt(kpis.totalCapacityKwp)} kWp`}
+          onOpen={onNavigate ? () => onNavigate('data') : undefined}
+          openLabel={t('عرض بيانات الطاقة', 'View energy data')}
         />
         <KpiCard
           label={t('الكربون المتجنب', 'Avoided carbon')}
@@ -177,6 +180,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           trend={periodTrends.co2 ?? undefined}
           trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`≈ ${fmt(kpis.totalCo2AvoidedTons)} ${t('طن CO₂e', 'tCO₂e')}`}
+          onOpen={onNavigate ? () => onNavigate('calculations') : undefined}
+          openLabel={t('عرض حسابات الكربون', 'View carbon calculations')}
         />
         <KpiCard
           label={t('الوفر المالي', 'Financial savings')}
@@ -187,6 +192,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           trend={periodTrends.savings ?? undefined}
           trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`${t('بمعدّل تعرفة متوسط', 'at an average tariff of')} ${kpis.avgTariffRetail.toFixed(3)} ${organization.currency}/kWh`}
+          onOpen={onNavigate ? () => onNavigate('calculator') : undefined}
+          openLabel={t('فتح الحاسبة الاستثمارية', 'Open investment calculator')}
         />
         <KpiCard
           label={t('المشاريع النشطة', 'Active projects')}
@@ -195,13 +202,15 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           icon={Sun}
           variant="default"
           sublabel={`${kpis.connectedDevices}/${kpis.totalDevices} ${t('جهاز متصل', 'device(s) connected')}`}
+          onOpen={onNavigate ? () => onNavigate('projects') : undefined}
+          openLabel={t('عرض المشاريع', 'View projects')}
         />
       </div>
 
       {/* Charts row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Energy trend */}
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 rounded-[20px] border-border/50 eco-shadow">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
@@ -253,7 +262,7 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
         </Card>
 
         {/* Data Quality Donut */}
-        <Card>
+        <Card className="rounded-[20px] border-border/50 eco-shadow">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t('جودة البيانات', 'Data quality')}</CardTitle>
             <CardDescription className="text-xs">{t('حالة القراءات المستلَمة', 'Status of received readings')}</CardDescription>
@@ -331,6 +340,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           icon={Cpu}
           variant={kpis.offlineDevices > 0 ? 'warning' : 'success'}
           sublabel={`${kpis.offlineDevices} ${t('غير متصل', 'offline')}`}
+          onOpen={onNavigate ? () => onNavigate('data') : undefined}
+          openLabel={t('عرض مركز البيانات', 'View data center')}
         />
         <KpiCard
           label={t('الحالات المفتوحة', 'Open cases')}
@@ -338,6 +349,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           icon={AlertTriangle}
           variant={kpis.criticalCases > 0 ? 'danger' : 'default'}
           sublabel={`${kpis.criticalCases} ${t('حرجة', 'critical')}`}
+          onOpen={onNavigate ? () => onNavigate('monitoring') : undefined}
+          openLabel={t('عرض مركز المراقبة', 'View monitoring')}
         />
         <KpiCard
           label={t('تأكيدات Hedera', 'Hedera attestations')}
@@ -345,6 +358,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           icon={ShieldCheck}
           variant="success"
           sublabel={`${fmt(kpis.attestedItems)} ${t('عنصر موثّق', 'attested item(s)')}`}
+          onOpen={onNavigate ? () => onNavigate('attestations') : undefined}
+          openLabel={t('عرض التوثيق', 'View attestations')}
         />
         <KpiCard
           label={t('نسبة التوثيق', 'Attestation rate')}
@@ -353,6 +368,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           icon={Activity}
           variant="info"
           sublabel={t('من إجمالي القراءات', 'of total readings')}
+          onOpen={onNavigate ? () => onNavigate('attestations') : undefined}
+          openLabel={t('عرض التوثيق', 'View attestations')}
         />
       </div>
 
@@ -430,14 +447,14 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
       {/* Equivalences + Project Ranking */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Equivalences */}
-        <Card>
+        <Card className="rounded-[20px] border-border/50 eco-shadow">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t('المكافئات التوعوية', 'Awareness equivalents')}</CardTitle>
             <CardDescription className="text-xs">{t('تقديرات تواصلية لأثر بيئي مكافئ', 'Communication estimates of equivalent environmental impact')}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 shrink-0">
+          <CardContent className="space-y-3.5">
+            <div className="flex items-center gap-3 p-3.5 rounded-[14px] bg-[var(--fy-soft)]/70">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-card text-[var(--fy-text)] shadow-xs shrink-0">
                 <Trees className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="flex-1">
@@ -446,8 +463,8 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
                 <p className="text-[10px] text-muted-foreground">{t('شجرة/سنة', 'trees/year')}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 shrink-0">
+            <div className="flex items-center gap-3 p-3.5 rounded-[14px] bg-muted/70">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/12 text-sky-700 dark:text-sky-400 shrink-0">
                 <Car className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="flex-1">
@@ -456,14 +473,14 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
                 <p className="text-[10px] text-muted-foreground">km</p>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground leading-relaxed pt-2 border-t">
+            <p className="text-[10px] text-muted-foreground leading-relaxed pt-2 border-t border-border/60">
               {t('* هذه المكافئات تقديرية لأغراض التواصل وفق عوامل EPA. القيم الفعلية تتأثر بالمنهجية والعوامل المؤرخة.', '* These equivalents are estimates for communication purposes based on EPA factors. Actual values depend on the methodology and dated factors.')}
             </p>
           </CardContent>
         </Card>
 
         {/* Project Ranking */}
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 rounded-[20px] border-border/50 eco-shadow">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>

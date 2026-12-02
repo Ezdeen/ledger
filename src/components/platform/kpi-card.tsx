@@ -1,9 +1,8 @@
 'use client'
 
+import { motion, useReducedMotion } from 'motion/react'
+import { ArrowUpRight, LucideIcon, TrendingDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@/components/ui/card'
-import { LucideIcon } from 'lucide-react'
-import { TrendingUp, TrendingDown } from 'lucide-react'
 
 interface KpiCardProps {
   label: string
@@ -14,22 +13,17 @@ interface KpiCardProps {
   trendLabel?: string
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info'
   sublabel?: string
-}
-
-const variantStyles = {
-  default: 'bg-card',
-  success: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800',
-  warning: 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800',
-  danger: 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800',
-  info: 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800',
+  hero?: boolean
+  onOpen?: () => void
+  openLabel?: string
 }
 
 const iconBg = {
   default: 'bg-primary/10 text-primary',
-  success: 'bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300',
-  warning: 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300',
-  danger: 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300',
-  info: 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300',
+  success: 'bg-[var(--fy-soft)] text-[var(--fy-text)]',
+  warning: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
+  danger: 'bg-red-500/12 text-red-700 dark:text-red-400',
+  info: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
 }
 
 export function KpiCard({
@@ -41,54 +35,134 @@ export function KpiCard({
   trendLabel,
   variant = 'default',
   sublabel,
+  hero = false,
+  onOpen,
+  openLabel,
 }: KpiCardProps) {
+  const reduce = useReducedMotion()
+
   return (
-    <Card className={cn('relative overflow-hidden', variantStyles[variant])}>
-      <CardContent className="p-4 md:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs md:text-sm text-muted-foreground font-medium mb-1.5 truncate">{label}</p>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-cairo text-2xl md:text-3xl font-bold tabular-nums truncate">
-                {value}
-              </span>
-              {unit && <span className="text-xs md:text-sm text-muted-foreground">{unit}</span>}
-            </div>
-            {sublabel && (
-              <p className="text-xs text-muted-foreground mt-1 truncate">{sublabel}</p>
-            )}
-            {trend !== undefined && (
-              <div className="flex items-center gap-1 mt-2">
-                {trend >= 0 ? (
-                  <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <TrendingDown className="h-3.5 w-3.5 text-red-600" />
-                )}
-                <span
-                  className={cn(
-                    'text-xs font-semibold tabular-nums',
-                    trend >= 0 ? 'text-emerald-600' : 'text-red-600',
-                  )}
-                >
-                  {trend >= 0 ? '+' : ''}
-                  {trend}%
-                </span>
-                {trendLabel && <span className="text-xs text-muted-foreground">{trendLabel}</span>}
-              </div>
-            )}
-          </div>
+    <motion.article
+      whileHover={
+        reduce
+          ? undefined
+          : {
+              y: -3,
+              transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
+            }
+      }
+      className={cn(
+        'relative flex min-h-[152px] flex-col justify-between overflow-hidden rounded-[20px] p-[18px] sm:p-5',
+        hero
+          ? 'eco-hero-card'
+          : 'bg-card text-card-foreground border border-border/50 eco-shadow',
+      )}
+    >
+      <div className="relative z-10 flex items-start justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           {Icon && (
             <div
               className={cn(
-                'flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl shrink-0',
-                iconBg[variant],
+                'flex h-9 w-9 items-center justify-center rounded-xl shrink-0',
+                hero ? 'bg-[#f1f8f3]/15 text-[#f1f8f3]' : iconBg[variant],
               )}
             >
-              <Icon className="h-5 w-5 md:h-6 md:w-6" />
+              <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
             </div>
           )}
+          <h3
+            className={cn(
+              'text-[13.5px] sm:text-[15px] font-medium leading-snug truncate',
+              hero ? 'text-[#f1f8f3]' : 'text-muted-foreground',
+            )}
+          >
+            {label}
+          </h3>
         </div>
-      </CardContent>
-    </Card>
+
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={openLabel || label}
+            className={cn(
+              'grid h-8 w-8 sm:h-9 sm:w-9 flex-none place-items-center rounded-full',
+              'transition-[transform,background-color,color] duration-300 ease-out hover:rotate-45',
+              'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              hero
+                ? 'bg-[#f1f8f3] text-[var(--fy-950)] hover:bg-[var(--fy-400)]'
+                : 'text-foreground/75 shadow-[inset_0_0_0_1.5px_currentColor] hover:bg-foreground hover:text-card',
+            )}
+          >
+            <ArrowUpRight className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      <div className="relative z-10 mt-3">
+        <div className="flex items-baseline gap-1.5">
+          <span className="font-cairo text-[30px] sm:text-[36px] font-bold leading-none tracking-tight tabular-nums truncate">
+            {value}
+          </span>
+          {unit && (
+            <span
+              className={cn(
+                'text-xs sm:text-sm font-medium shrink-0',
+                hero ? 'text-[#cdeedb]' : 'text-muted-foreground',
+              )}
+            >
+              {unit}
+            </span>
+          )}
+        </div>
+
+        {(sublabel || trend !== undefined) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {trend !== undefined && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums',
+                  hero
+                    ? 'bg-[#f1f8f3]/15 text-[#f1f8f3]'
+                    : trend >= 0
+                      ? 'bg-[var(--fy-soft)] text-[var(--fy-text)]'
+                      : 'bg-red-500/12 text-red-700 dark:text-red-400',
+                )}
+              >
+                {trend >= 0 ? (
+                  <TrendingUp className="h-3 w-3" />
+                ) : (
+                  <TrendingDown className="h-3 w-3" />
+                )}
+                <span>
+                  {trend >= 0 ? '+' : ''}
+                  {trend}%
+                </span>
+              </span>
+            )}
+            {trendLabel && trend !== undefined && (
+              <span
+                className={cn(
+                  'text-[11.5px]',
+                  hero ? 'text-[#b9e6cb]' : 'text-muted-foreground',
+                )}
+              >
+                {trendLabel}
+              </span>
+            )}
+            {sublabel && (
+              <p
+                className={cn(
+                  'text-xs truncate',
+                  hero ? 'text-[#b9e6cb]' : 'text-muted-foreground',
+                )}
+              >
+                {sublabel}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </motion.article>
   )
 }
