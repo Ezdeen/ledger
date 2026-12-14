@@ -107,11 +107,13 @@ export default function Home() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
-        <img
-          src="/assets/aistudio/logo_3e906c96.jpg"
-          alt={locale === 'ar' ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
-          className="h-20 w-20 rounded-2xl object-contain bg-white p-1.5 shadow-lg"
-        />
+        <div className="rounded-2xl bg-white px-5 py-3 shadow-lg border border-border/40">
+          <img
+            src="/assets/brand/eco-ledger-logo.png"
+            alt={locale === 'ar' ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
+            className="h-9 w-auto object-contain"
+          />
+        </div>
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span>{appCopy[locale].loading}</span>

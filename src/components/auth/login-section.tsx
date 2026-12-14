@@ -44,7 +44,8 @@ interface LoginSectionProps {
 
 type LegalDocType = 'terms' | 'privacy' | null
 
-const LOGO_SRC = '/assets/aistudio/logo_3e906c96.jpg'
+const LOGO_SRC = '/assets/brand/eco-ledger-logo.png'
+const MARK_SRC = '/assets/brand/eco-ledger-mark.png'
 const ILLUSTRATION_SRC = '/assets/aistudio/login_illustration.png'
 const REMEMBERED_EMAIL_KEY = 'ecoledger_remembered_email_v1'
 
@@ -264,9 +265,9 @@ function LegalModal({
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-900/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src={LOGO_SRC}
+              src={MARK_SRC}
               alt={extra.siteName}
-              className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shadow-sm shrink-0"
+              className="w-8 h-8 rounded-lg object-contain bg-white p-1 shadow-sm shrink-0"
             />
             <h2 id="legal-modal-title" className="text-lg md:text-xl font-extrabold text-slate-900 truncate">
               {isTerms ? extra.termsTitle : extra.privacyTitle}
@@ -527,25 +528,17 @@ export function LoginSection({
 
         {/* Brand Header */}
         <header className="flex flex-wrap items-center justify-between gap-4 relative z-10 w-full">
-          <div className="flex items-center gap-3.5 px-1.5 py-1 min-w-0">
-            <div className="h-12 w-12 md:h-14 md:w-14 rounded-2xl bg-white p-1 shadow-sm border border-white/80 shrink-0 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 px-1.5 py-1 min-w-0">
+            <div className="rounded-2xl bg-white px-3.5 py-2 shadow-sm border border-white/80 shrink-0 w-fit">
               <img
                 src={LOGO_SRC}
                 alt={copy.logoAlt}
-                className="h-full w-full object-contain rounded-xl"
+                className="h-7 md:h-8 w-auto object-contain"
               />
             </div>
-            <div className="min-w-0">
-              <span
-                dir="ltr"
-                className="block text-xl md:text-2xl font-extrabold tracking-tight text-slate-900 truncate"
-              >
-                {extra.siteName}
-              </span>
-              <span className="block text-xs text-slate-800/85 font-medium truncate">
-                {copy.platformDescription}
-              </span>
-            </div>
+            <span className="block text-xs md:text-sm text-slate-800/90 font-medium truncate">
+              {copy.platformDescription}
+            </span>
           </div>
 
           <div className="flex items-center gap-3 md:gap-5 shrink-0">
@@ -618,9 +611,9 @@ export function LoginSection({
             <div className="glass-panel w-full max-w-md rounded-3xl p-8 md:p-10 text-white shadow-2xl relative transition-all duration-300">
               {/* Brand Mark + Heading */}
               <div className="flex items-center gap-3.5 mb-7 pb-5 border-b border-white/20">
-                <div className="h-12 w-12 rounded-2xl bg-white p-1 shadow-md shrink-0 overflow-hidden">
+                <div className="h-12 w-12 rounded-2xl bg-white p-1.5 shadow-md shrink-0 overflow-hidden">
                   <img
-                    src={LOGO_SRC}
+                    src={MARK_SRC}
                     alt={copy.logoAlt}
                     className="h-full w-full object-contain rounded-xl"
                   />

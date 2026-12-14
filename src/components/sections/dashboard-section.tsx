@@ -132,7 +132,7 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
     )
   }
 
-  const { kpis, periodTrends, trends, projectRanking, dataQuality, organization } = data
+  const { kpis, trends, projectRanking, dataQuality, organization } = data
 
   // Format numbers
   const fmt = (n: number) => n.toLocaleString('en-US')
@@ -165,8 +165,6 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           unit="kWh"
           icon={Zap}
           variant="success"
-          trend={periodTrends.energy ?? undefined}
-          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`${t('القدرة المنصوبة:', 'Installed capacity:')} ${fmt(kpis.totalCapacityKwp)} kWp`}
           onOpen={onNavigate ? () => onNavigate('data') : undefined}
           openLabel={t('عرض بيانات الطاقة', 'View energy data')}
@@ -177,8 +175,6 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           unit="kgCO₂e"
           icon={Leaf}
           variant="success"
-          trend={periodTrends.co2 ?? undefined}
-          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`≈ ${fmt(kpis.totalCo2AvoidedTons)} ${t('طن CO₂e', 'tCO₂e')}`}
           onOpen={onNavigate ? () => onNavigate('calculations') : undefined}
           openLabel={t('عرض حسابات الكربون', 'View carbon calculations')}
@@ -189,8 +185,6 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           unit={organization.currency}
           icon={DollarSign}
           variant="info"
-          trend={periodTrends.savings ?? undefined}
-          trendLabel={t('آخر 30 يوم', 'Last 30 days')}
           sublabel={`${t('بمعدّل تعرفة متوسط', 'at an average tariff of')} ${kpis.avgTariffRetail.toFixed(3)} ${organization.currency}/kWh`}
           onOpen={onNavigate ? () => onNavigate('calculator') : undefined}
           openLabel={t('فتح الحاسبة الاستثمارية', 'Open investment calculator')}
@@ -396,9 +390,9 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
             : ['Inverter Feeds', 'Water Meters', 'Avoided Carbon', 'Hedera Proof', 'Space Data']
         }
         logo={
-          <div className="h-12 w-12 rounded-xl bg-white p-1 shadow-sm overflow-hidden flex items-center justify-center">
+          <div className="h-12 w-12 rounded-xl bg-white p-1.5 shadow-sm overflow-hidden flex items-center justify-center">
             <img
-              src="/assets/aistudio/logo_3e906c96.jpg"
+              src="/assets/brand/eco-ledger-mark.png"
               alt={t('شعار Eco Ledger', 'Eco Ledger logo')}
               className="h-full w-full object-contain rounded-lg"
             />

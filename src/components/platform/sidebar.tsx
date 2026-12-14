@@ -185,25 +185,26 @@ export function Sidebar({ current, onNavigate, user, onLogout, locale, onLocaleC
         )}
       >
         {/* Brand Header */}
-        <div className="flex items-center gap-3 px-5 pt-5 pb-4">
-          <img
-            src="/assets/aistudio/logo_3e906c96.jpg"
-            alt={isRtl ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
-            className="h-11 w-11 rounded-2xl shrink-0 object-contain bg-white p-1 shadow-xs border border-border/50"
-          />
-          <div className="flex-1 min-w-0">
-            <h1 className="font-cairo text-base font-bold leading-tight truncate">{appCopy[locale].appName}</h1>
-            <div className="flex items-center justify-between gap-2 mt-0.5">
-              <p className="text-xs text-muted-foreground truncate">Eco Ledger</p>
-              <button
-                type="button"
-                onClick={() => onLocaleChange(locale === 'ar' ? 'en' : 'ar')}
-                className="rounded-full border border-border/70 bg-card px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:bg-[var(--fy-soft)] transition-colors whitespace-nowrap shrink-0"
-              >
-                {locale === 'ar' ? 'EN' : 'AR'}
-              </button>
+        <div className="px-5 pt-5 pb-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="rounded-xl bg-white px-2.5 py-1.5 shadow-xs border border-border/50 min-w-0">
+              <img
+                src="/assets/brand/eco-ledger-logo.png"
+                alt={isRtl ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
+                className="h-6 w-auto object-contain"
+              />
             </div>
+            <button
+              type="button"
+              onClick={() => onLocaleChange(locale === 'ar' ? 'en' : 'ar')}
+              className="rounded-full border border-border/70 bg-card px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:bg-[var(--fy-soft)] transition-colors whitespace-nowrap shrink-0"
+            >
+              {locale === 'ar' ? 'EN' : 'AR'}
+            </button>
           </div>
+          <h1 className="font-cairo text-xs font-semibold text-muted-foreground leading-snug truncate mt-2">
+            {appCopy[locale].appName}
+          </h1>
         </div>
 
         {/* Navigation Links with Animated Edge Rail */}

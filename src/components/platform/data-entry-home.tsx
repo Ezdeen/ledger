@@ -43,11 +43,13 @@ export function DataEntryHome({ user, onLogout, locale, onLocaleChange }: DataEn
       <header className="border-b bg-card">
         <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src="/assets/aistudio/logo_3e906c96.jpg"
-              alt={locale === 'ar' ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
-              className="h-10 w-10 rounded-lg object-contain bg-white p-0.5 border border-border/50"
-            />
+            <div className="rounded-xl bg-white px-2.5 py-1.5 border border-border/50 shrink-0">
+              <img
+                src="/assets/brand/eco-ledger-logo.png"
+                alt={locale === 'ar' ? 'شعار Eco Ledger' : 'Eco Ledger logo'}
+                className="h-6 w-auto object-contain"
+              />
+            </div>
             <div>
               <p className="text-sm font-semibold">{appCopy[locale].appName}</p>
               <p className="text-xs text-muted-foreground">{appCopy[locale].dataEntry}</p>

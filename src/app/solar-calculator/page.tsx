@@ -42,16 +42,12 @@ export default function SolarCalculatorPage() {
             aria-label="Eco Ledger — الصفحة الرئيسية"
             className="group inline-flex items-center gap-2.5 rounded-xl outline-none motion-safe:transition-colors hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-4 focus-visible:ring-offset-background dark:hover:text-emerald-300"
           >
-            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/70 bg-white p-0.5 shadow-sm motion-safe:transition-shadow group-hover:shadow-md dark:border-emerald-800/60">
+            <span className="inline-flex items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/70 bg-white px-3 py-1.5 shadow-sm motion-safe:transition-shadow group-hover:shadow-md dark:border-emerald-800/60">
               <img
-                src="/assets/aistudio/logo_3e906c96.jpg"
+                src="/assets/brand/eco-ledger-logo.png"
                 alt="Eco Ledger"
-                className="h-full w-full rounded-xl object-contain"
+                className="h-7 w-auto object-contain"
               />
-            </span>
-
-<span dir="ltr" className="text-sm font-bold tracking-tight">
-              Eco Ledger
             </span>
           </Link>
 
