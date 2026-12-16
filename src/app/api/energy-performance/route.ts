@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requirePermission } from '@/lib/authorization'
+import { projectScopeFilter, requirePermission } from '@/lib/authorization'
+import { evaluateDeviceConnectivity } from '@/lib/device-status'
+import { getLatestDeviceReadingMap } from '@/lib/device-connectivity'
 
 // Helper: compute period start date from period type
 function getPeriodStart(period: string): Date {
@@ -40,8 +42,14 @@ export async function GET(request: NextRequest) {
 
     const periodStart = getPeriodStart(period)
 
+    if (!auth.user.organizationId) {
+      return NextResponse.json({ error: 'ليس لديك صلاحية للقيام بهذا الإجراء' }, { status: 403 })
+    }
+
     // Build where clause with filters
     const where: any = {
+      organizationId: auth.user.organizationId,
+      ...projectScopeFilter(auth.user),
       projectType: { not: 'afforestation' },
       ...(projectId ? { id: projectId } : {}),
       ...(city ? { city } : {}),
@@ -53,7 +61,7 @@ export async function GET(request: NextRequest) {
       select: {
         id: true, name: true, nameAr: true, code: true,
         projectType: true, status: true, city: true,
-        capacityKwp: true, currency: true,
+        capacityKwp: true, currency: true, iotDataFrequency: true,
         tariffRetail: true, tariffFeedIn: true, commissionedAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -99,14 +107,36 @@ export async function GET(request: NextRequest) {
         orderBy: { measuredAt: 'asc' },
       })
 
-      // Fetch devices with optional status filter
-      const devices = await db.device.findMany({
+      // Fetch project devices
+      const rawDevices = await db.device.findMany({
         where: {
           projectId: project.id,
-          ...(deviceStatus ? { status: deviceStatus } : {}),
         },
-        select: { id: true, name: true, status: true, lastSeenAt: true, serialNumber: true },
+        select: { id: true, name: true, status: true, lastSeenAt: true, createdAt: true, serialNumber: true },
       })
+      const latestReadingMap = await getLatestDeviceReadingMap(rawDevices.map((d) => d.id))
+      const normalizedDeviceStatusFilter = (deviceStatus || '').trim().toLowerCase()
+      const evaluatedDevices = rawDevices.map((device) => {
+        const evalResult = evaluateDeviceConnectivity({
+          status: device.status,
+          lastSeenAt: device.lastSeenAt,
+          latestReadingAt: latestReadingMap.get(device.id) || null,
+          iotDataFrequency: project.iotDataFrequency,
+          projectType: project.projectType,
+          createdAt: device.createdAt,
+          commissionedAt: project.commissionedAt,
+          now: now.getTime(),
+        })
+        return { device, evalResult }
+      })
+      const filteredDevices = normalizedDeviceStatusFilter
+        ? evaluatedDevices.filter(
+            ({ device, evalResult }) =>
+              evalResult.state === normalizedDeviceStatusFilter ||
+              device.status.toLowerCase() === normalizedDeviceStatusFilter,
+          )
+        : evaluatedDevices
+      const devices = filteredDevices.map(({ device }) => device)
 
       // Skip project if deviceStatus filter doesn't match
       if (deviceStatus && devices.length === 0) continue
@@ -163,45 +193,36 @@ export async function GET(request: NextRequest) {
       const performanceRatio = referenceYield > 0 ? (finalYield / referenceYield) * 100 : 0
       const specificYield = project.capacityKwp ? totalEnergy / project.capacityKwp : 0
 
-      // Availability
-      const latestReadingByDevice = new Map<string, Date>()
-      for (const reading of readings) {
-        if (!reading.deviceId) continue
-        const current = latestReadingByDevice.get(reading.deviceId)
-        if (!current || reading.measuredAt > current) {
-          latestReadingByDevice.set(reading.deviceId, reading.measuredAt)
-        }
-      }
-
-      const deviceHealth = devices.map((device) => {
-        const latestReadingAt = latestReadingByDevice.get(device.id)
-        const referenceSignalAt = latestReadingAt || device.lastSeenAt || null
+      // Availability (schedule-aware across all device metric types)
+      const deviceHealth = filteredDevices.map(({ device, evalResult }) => {
+        const referenceSignalAt = evalResult.lastSignalAt
         const hoursSinceLastSignal = referenceSignalAt
           ? (now.getTime() - referenceSignalAt.getTime()) / (1000 * 60 * 60)
           : Number.POSITIVE_INFINITY
+        const connectivity =
+          evalResult.state === 'connected'
+            ? ('connected' as const)
+            : evalResult.state === 'stale'
+              ? ('warning' as const)
+              : ('stopped' as const)
 
-        if (!referenceSignalAt) {
-          return { ...device, connectivity: 'stopped' as const, hoursSinceLastSignal: Number.POSITIVE_INFINITY }
+        return {
+          ...device,
+          status: evalResult.state,
+          lastSeenAt: referenceSignalAt,
+          connectivity,
+          hoursSinceLastSignal,
         }
-
-        if (hoursSinceLastSignal <= 8) {
-          return { ...device, connectivity: 'connected' as const, hoursSinceLastSignal }
-        }
-        if (hoursSinceLastSignal <= 16) {
-          return { ...device, connectivity: 'warning' as const, hoursSinceLastSignal }
-        }
-
-        return { ...device, connectivity: 'stopped' as const, hoursSinceLastSignal }
       })
 
       const connectedDevices = deviceHealth.filter((d) => d.connectivity === 'connected')
 
       // === SLA Indicators ===
-      // 1. Device downtime (minutes since last seen for offline devices) — computed first
-      // so technicalAvailability below can be derived from it instead of a fixed ratio.
+      // 1. Device downtime (minutes since last seen for interrupted/stopped devices) — computed first
+      // so technicalAvailability below reflects real scheduled interruptions rather than raw registration status.
       let deviceDowntimeMinutes = 0
-      for (const device of devices) {
-        if (device.status !== 'connected' && device.lastSeenAt) {
+      for (const device of deviceHealth) {
+        if (device.connectivity === 'stopped' && device.lastSeenAt) {
           const downtime = Math.floor((now.getTime() - device.lastSeenAt.getTime()) / (1000 * 60))
           deviceDowntimeMinutes += downtime
         }

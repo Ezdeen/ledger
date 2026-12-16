@@ -130,6 +130,15 @@ export async function POST(request: NextRequest) {
       where: { deviceId: deviceId || undefined, metricType: 'water_meter_m3', intervalStart: measuredAt },
     })
     if (existing) {
+      if (deviceId) {
+        await db.device.updateMany({
+          where: {
+            id: deviceId,
+            status: { notIn: ['disabled', 'decommissioned', 'maintenance'] },
+          },
+          data: { lastSeenAt: new Date(), status: 'connected' },
+        }).catch(() => {})
+      }
       return NextResponse.json({
         success: true,
         duplicate: true,
@@ -231,7 +240,13 @@ export async function POST(request: NextRequest) {
     })
 
     if (deviceId) {
-      await db.device.update({ where: { id: deviceId }, data: { lastSeenAt: new Date() } }).catch(() => {})
+      await db.device.updateMany({
+        where: {
+          id: deviceId,
+          status: { notIn: ['disabled', 'decommissioned', 'maintenance'] },
+        },
+        data: { lastSeenAt: new Date(), status: 'connected' },
+      }).catch(() => {})
     }
 
     await db.auditEvent.create({

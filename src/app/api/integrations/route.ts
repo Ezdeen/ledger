@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth, projectScopeFilter } from '@/lib/authorization'
+import { evaluateDeviceConnectivity } from '@/lib/device-status'
+import { getLatestDeviceReadingMap } from '@/lib/device-connectivity'
 
 // GET /api/integrations — Safe status of all integrations (no secrets exposed)
 export async function GET() {
@@ -118,24 +120,55 @@ export async function GET() {
     }
 
     // === Devices / IoT ===
-    const totalDevices = await db.device.count({ where: projectScope })
-    const connectedDevices = await db.device.count({ where: { status: 'connected', ...projectScope } })
-    const registeredDevices = await db.device.count({ where: { status: 'registered', ...projectScope } })
-    const offlineDevices = await db.device.count({ where: { status: { in: ['offline', 'disabled'] }, ...projectScope } })
-
-    const protocols = await db.device.findMany({
+    const deviceRows = await db.device.findMany({
       where: projectScope,
-      select: { protocol: true },
-      distinct: ['protocol'],
+      select: {
+        id: true,
+        status: true,
+        lastSeenAt: true,
+        createdAt: true,
+        protocol: true,
+        project: {
+          select: {
+            iotDataFrequency: true,
+            projectType: true,
+            commissionedAt: true,
+          },
+        },
+      },
     })
+    const latestReadingMap = await getLatestDeviceReadingMap(deviceRows.map((d) => d.id))
+    const nowMs = Date.now()
+    const deviceEvaluations = deviceRows.map((d) => ({
+      rawStatus: d.status,
+      eval: evaluateDeviceConnectivity({
+        status: d.status,
+        lastSeenAt: d.lastSeenAt,
+        latestReadingAt: latestReadingMap.get(d.id) || null,
+        iotDataFrequency: d.project.iotDataFrequency,
+        projectType: d.project.projectType,
+        createdAt: d.createdAt,
+        commissionedAt: d.project.commissionedAt,
+        now: nowMs,
+      }),
+    }))
+
+    const totalDevices = deviceRows.length
+    const connectedDevices = deviceEvaluations.filter((item) => item.eval.state === 'connected').length
+    const staleDevices = deviceEvaluations.filter((item) => item.eval.state === 'stale').length
+    const registeredDevices = deviceEvaluations.filter(
+      (item) => item.rawStatus === 'registered' && !item.eval.hasSignal,
+    ).length
+    const offlineDevices = deviceEvaluations.filter((item) => item.eval.state === 'offline').length
 
     const devices = {
       status: totalDevices > 0 ? 'active' : 'needs_setup',
       totalDevices,
       connectedDevices,
+      staleDevices,
       registeredDevices,
       offlineDevices,
-      supportedProtocols: protocols.map((p) => p.protocol).filter(Boolean),
+      supportedProtocols: Array.from(new Set(deviceRows.map((p) => p.protocol).filter(Boolean))),
       description: 'ربط الإنفرترات والعدادات وبوابات IoT عبر بروتوكولات متعددة',
     }
 

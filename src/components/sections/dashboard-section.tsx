@@ -49,6 +49,7 @@ interface DashboardData {
     activeProjects: number
     totalProjects: number
     connectedDevices: number
+    staleDevices?: number
     offlineDevices: number
     totalDevices: number
     openCases: number
@@ -333,7 +334,11 @@ export function DashboardSection({ onNavigate }: DashboardSectionProps = {}) {
           unit={`/ ${kpis.totalDevices}`}
           icon={Cpu}
           variant={kpis.offlineDevices > 0 ? 'warning' : 'success'}
-          sublabel={`${kpis.offlineDevices} ${t('غير متصل', 'offline')}`}
+          sublabel={
+            (kpis.staleDevices ?? 0) > 0
+              ? `${kpis.offlineDevices} ${t('غير متصل', 'offline')} · ${kpis.staleDevices} ${t('متأخر', 'delayed')}`
+              : `${kpis.offlineDevices} ${t('غير متصل', 'offline')}`
+          }
           onOpen={onNavigate ? () => onNavigate('data') : undefined}
           openLabel={t('عرض مركز البيانات', 'View data center')}
         />

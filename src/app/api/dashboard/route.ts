@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth, projectScopeFilter } from '@/lib/authorization'
 import { getEmissionFactor } from '@/lib/reference-data'
+import { evaluateDeviceConnectivity } from '@/lib/device-status'
+import { getLatestDeviceReadingMap } from '@/lib/device-connectivity'
 
 export async function GET() {
   try {
@@ -141,13 +143,40 @@ export async function GET() {
       })
     }
 
-    // Devices status
+    // Devices status — schedule-aware connectivity using both Device.lastSeenAt
+    // and latest EnergyReading timestamps so uninterrupted scheduled devices stay connected.
     const devices = await db.device.findMany({
       where: { projectId: { in: activeProjects.map((p) => p.id) } },
-      select: { status: true, lastSeenAt: true, projectId: true },
+      select: { id: true, status: true, lastSeenAt: true, createdAt: true, projectId: true },
     })
-    const connectedDevices = devices.filter((d) => d.status === 'connected').length
-    const offlineDevices = devices.filter((d) => d.status === 'offline' || (d.lastSeenAt && Date.now() - d.lastSeenAt.getTime() > 6 * 60 * 60 * 1000)).length
+    const projectScheduleById = new Map(
+      activeProjects.map((p) => [
+        p.id,
+        {
+          iotDataFrequency: p.iotDataFrequency,
+          projectType: p.projectType,
+          commissionedAt: p.commissionedAt,
+        },
+      ]),
+    )
+    const latestReadingMap = await getLatestDeviceReadingMap(devices.map((d) => d.id))
+    const nowMs = now.getTime()
+    const deviceEvaluations = devices.map((d) => {
+      const projectMeta = projectScheduleById.get(d.projectId)
+      return evaluateDeviceConnectivity({
+        status: d.status,
+        lastSeenAt: d.lastSeenAt,
+        latestReadingAt: latestReadingMap.get(d.id) || null,
+        iotDataFrequency: projectMeta?.iotDataFrequency,
+        projectType: projectMeta?.projectType,
+        createdAt: d.createdAt,
+        commissionedAt: projectMeta?.commissionedAt,
+        now: nowMs,
+      })
+    })
+    const connectedDevices = deviceEvaluations.filter((e) => e.state === 'connected').length
+    const staleDevices = deviceEvaluations.filter((e) => e.state === 'stale').length
+    const offlineDevices = deviceEvaluations.filter((e) => e.state === 'offline').length
 
     // Cases
     // Same tenant-isolation bug as attestations above: these were unscoped and
@@ -255,6 +284,7 @@ export async function GET() {
         activeProjects: activeProjects.length,
         totalProjects: projects.length,
         connectedDevices,
+        staleDevices,
         offlineDevices,
         totalDevices: devices.length,
         openCases,

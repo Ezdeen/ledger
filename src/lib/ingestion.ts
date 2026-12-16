@@ -283,6 +283,16 @@ export async function ingestReadings(
         data: { status: 'processed', readingId: reading.id, processedAt: new Date() },
       })
 
+      if (input.deviceId) {
+        await db.device.updateMany({
+          where: {
+            id: input.deviceId,
+            status: { notIn: ['disabled', 'decommissioned', 'maintenance'] },
+          },
+          data: { lastSeenAt: new Date(), status: 'connected' },
+        }).catch(() => {})
+      }
+
       created++
       results.push({
         success: true,
