@@ -31,6 +31,7 @@ import {
   evaluateRunStaleness,
   type EffectiveGridFactor,
 } from '@/lib/methodologies/resolve'
+import { resolveReportProfile, type KpiGroupKey } from '@/lib/report-profiles'
 import QRCode from 'qrcode'
 
 // === Date formatting — always Gregorian ===
@@ -124,6 +125,8 @@ export async function generateReportData(reportId: string, lang: Locale = 'ar') 
   })
 
   if (!report) return null
+
+  const reportProfile = resolveReportProfile(report.reportType, report.data, lang)
 
   const allReadings = await db.energyReading.findMany({
     where: {
@@ -624,9 +627,8 @@ export async function generateReportData(reportId: string, lang: Locale = 'ar') 
     hederaTopicId: report.project.hederaTopicId,
   }
 
-  // === Detailed readings log (appendix) — capped to keep the PDF a manageable size;
-  // the CSV/JSON export carries the full, uncapped set (readingsFull) for external audit use. ===
-  const READINGS_LOG_CAP = 60
+  // === Detailed readings log (appendix) — filtered by user-selected readingsScope ===
+  const READINGS_LOG_CAP = reportProfile.readingsLimit
   const mapReadingForLog = (r: (typeof allReadings)[number]) => ({
     measuredAt: r.measuredAt,
     value: Math.round(r.value * 1000) / 1000,
@@ -637,12 +639,31 @@ export async function generateReportData(reportId: string, lang: Locale = 'ar') 
     hashMatchStatus: r.hashMatchStatus,
     hederaTransactionId: r.hederaTransactionId,
   })
-  const readingsLog = allReadings.slice(0, READINGS_LOG_CAP).map(mapReadingForLog)
-  const readingsLogTruncated = allReadings.length > READINGS_LOG_CAP
-  const readingsFull = allReadings.map(mapReadingForLog)
+  const scopedReadings = allReadings.filter((r) => {
+    switch (reportProfile.readingsScope) {
+      case 'valid_only':
+        return verifiedStatuses.includes(r.qualityStatus)
+      case 'flagged_only':
+        return r.qualityStatus === 'suspect' || r.qualityStatus === 'rejected' || r.hashMatchStatus === 'mismatch'
+      case 'attested_only':
+        return !!r.hederaTransactionId
+      default:
+        return true
+    }
+  })
+  const readingsLog = scopedReadings.slice(0, READINGS_LOG_CAP).map(mapReadingForLog)
+  const readingsLogTruncated = scopedReadings.length > READINGS_LOG_CAP
+  const readingsFull = scopedReadings.map(mapReadingForLog)
+  const readingsFilterMeta = {
+    scope: reportProfile.readingsScope,
+    scopeLabel: reportProfile.readingsScopeLabel,
+    matchedCount: scopedReadings.length,
+    totalCount: allReadings.length,
+    displayedCount: readingsLog.length,
+  }
 
-  // === كتالوج المؤشرات الديناميكي: يتكيّف مع نوع المشروع والبيانات المتوفرة ===
-  const kpiGroups = buildKpiCatalog({
+  // === كتالوج المؤشرات الديناميكي: يتكيّف مع نوع المشروع والبيانات المتوفرة ونوع التقرير ===
+  const allKpiGroups = buildKpiCatalog({
     kind: impactSummary.kind as 'energy' | 'afforestation' | 'irrigation',
     currency,
     periodDays: Math.max(1, Math.round(days)),
@@ -692,8 +713,177 @@ export async function generateReportData(reportId: string, lang: Locale = 'ar') 
     attestation: { onChainVerifiedPct: verifiedDataPercent, confirmedBatches: confirmedBatches.length },
   }, lang)
 
+  // Strict adherence to reportProfile.kpiGroups: never silently fall back to allKpiGroups
+  const allowedKpiGroupSet = new Set<KpiGroupKey>(reportProfile.kpiGroups)
+  const kpiGroups = allKpiGroups.filter((g) => allowedKpiGroupSet.has(g.key as KpiGroupKey))
+
+  const mappedCalculations = calcRuns.map((c) => ({
+    id: c.id,
+    type: c.runType,
+    status: c.status,
+    periodStart: c.periodStart,
+    periodEnd: c.periodEnd,
+    totalEnergyKwh: c.totalEnergyKwh,
+    totalCo2AvoidedKg: c.totalCo2AvoidedKg,
+    totalSavings: c.totalSavings,
+    performanceRatio: c.performanceRatio,
+    methodologyVersion: c.methodologyVersion,
+    claimGrade: c.claimGrade ?? null,
+    methodologyHash: c.methodologyHash ?? null,
+    stale: c.runType === 'water_savings' ? false : (staleById.get(c.id)?.stale ?? true),
+    staleReason: c.runType === 'water_savings' ? 'custom_not_guardian_backed' : (staleById.get(c.id)?.reason ?? 'legacy_unversioned'),
+  }))
+
+  // === Type-specific Executive Spotlight ===
+  const r2 = (n: number) => Math.round(n * 100) / 100
+  const latestPrRun = mappedCalculations.find((c) => c.performanceRatio != null)
+  const avgDailyEnergy = dailyData.length > 0 ? totalEnergy / dailyData.length : 0
+  const totalAttributedTons = fundingAttribution.reduce((s, f) => s + (f.attributableCo2AvoidedTons || 0), 0)
+  const primaryBaseline = baselineComparisons[0]
+
+  type SpotlightItem = { label: string; value: string; unit: string; tone?: 'accent' | 'info' | 'warn' | 'danger' }
+  let typeSpotlight: { title: string; subtitle: string; items: SpotlightItem[] }
+
+  switch (reportProfile.typeId) {
+    case 'energy': {
+      const items: SpotlightItem[] = isSmartIrrigation
+        ? [
+            { label: t('مياه الري المقيسة', 'Measured water used'), value: r2(irrigationWaterUsedM3).toLocaleString('en-US'), unit: t('م³', 'm³'), tone: 'accent' },
+            { label: t('المياه الموفَّرة', 'Water saved'), value: r2(irrigationWaterSavedM3).toLocaleString('en-US'), unit: t('م³', 'm³'), tone: 'info' },
+            { label: t('نسبة التوفير', 'Savings rate'), value: r2(irrigationWaterSavedPct).toFixed(1), unit: '%', tone: 'accent' },
+            { label: t('الأجهزة المربوطة', 'Connected devices'), value: String(dataProvenance.devices.length), unit: t('جهاز', 'devices'), tone: 'info' },
+          ]
+        : [
+            { label: t('الطاقة المُنتَجة', 'Energy generated'), value: r2(totalEnergy).toLocaleString('en-US'), unit: 'kWh', tone: 'accent' },
+            { label: t('العائد النوعي', 'Specific yield'), value: r2(specificYield).toLocaleString('en-US'), unit: 'kWh/kWp', tone: 'info' },
+            { label: t('عامل السعة', 'Capacity factor'), value: r2(capacityFactorPct).toFixed(2), unit: '%', tone: 'accent' },
+            { label: t('متوسط الإنتاج اليومي', 'Avg daily energy'), value: r2(avgDailyEnergy).toLocaleString('en-US'), unit: t('kWh/يوم', 'kWh/day'), tone: 'info' },
+          ]
+      typeSpotlight = {
+        title: t('مؤشرات التشغيل والطاقة المركّزة', 'Operational Generation Spotlight'),
+        subtitle: t('ملخص الإنتاج والأصل التشغيلي خلال الفترة المحددة.', 'Production yield, capacity utilization, and operational meter throughput.'),
+        items,
+      }
+      break
+    }
+    case 'carbon': {
+      const co2Tons = isAfforestation ? co2Sequestered / 1000 : totalCo2Avoided / 1000
+      typeSpotlight = {
+        title: t('ملخص جرد الكربون وإسناد الممولين', 'Carbon Inventory & Attribution Spotlight'),
+        subtitle: t('الأثر الكربوني، معامل الشبكة، وصافي الخفض مقابل خط الأساس.', 'Avoided/removed emissions, grid factor basis, baseline delta, and PCAF attribution.'),
+        items: [
+          {
+            label: isAfforestation ? t('إزالة الكربون التقديرية', 'Estimated carbon removal') : t('الكربون المتجنَّب', 'Avoided emissions'),
+            value: r2(co2Tons).toLocaleString('en-US'),
+            unit: t('طن CO₂e', 'tCO₂e'),
+            tone: 'accent',
+          },
+          {
+            label: t('معامل الشبكة المعتمد', 'Grid emission factor'),
+            value: blendedEmissionFactor > 0 ? blendedEmissionFactor.toFixed(4) : '—',
+            unit: 'kgCO₂/kWh',
+            tone: 'info',
+          },
+          {
+            label: t('صافي خفض خط الأساس', 'Baseline net reduction'),
+            value: primaryBaseline ? r2(primaryBaseline.reductionTons).toLocaleString('en-US') : '—',
+            unit: primaryBaseline ? t('طن CO₂e', 'tCO₂e') : t('غير مسجل', 'N/A'),
+            tone: 'accent',
+          },
+          {
+            label: t('الحصة المُسنَدة للممولين', 'PCAF attributed impact'),
+            value: r2(totalAttributedTons).toLocaleString('en-US'),
+            unit: t('طن CO₂e', 'tCO₂e'),
+            tone: 'info',
+          },
+        ],
+      }
+      break
+    }
+    case 'performance': {
+      typeSpotlight = {
+        title: t('تحليل الأداء والكفاءة الهندسية', 'Engineering Performance & Efficiency Spotlight'),
+        subtitle: t('معامل الأداء (PR)، العائد النوعي، وسجل عمليات الحساب.', 'Performance Ratio runs, specific yield, capacity factor, and calculation currency.'),
+        items: [
+          {
+            label: t('آخر معامل أداء (PR)', 'Latest Performance Ratio'),
+            value: latestPrRun?.performanceRatio != null ? latestPrRun.performanceRatio.toFixed(2) : '—',
+            unit: latestPrRun?.performanceRatio != null ? 'PR' : t('لا توجد عملية', 'No run'),
+            tone: 'accent',
+          },
+          { label: t('العائد النوعي', 'Specific yield'), value: r2(specificYield).toLocaleString('en-US'), unit: 'kWh/kWp', tone: 'info' },
+          { label: t('عامل السعة', 'Capacity factor'), value: r2(capacityFactorPct).toFixed(2), unit: '%', tone: 'accent' },
+          {
+            label: t('عمليات الحساب في الفترة', 'Calculation runs'),
+            value: String(mappedCalculations.length),
+            unit: staleRuns > 0 ? t(`(${staleRuns} قديمة)`, `(${staleRuns} stale)`) : t('محدّثة', 'current'),
+            tone: staleRuns > 0 ? 'warn' : 'info',
+          },
+        ],
+      }
+      break
+    }
+    case 'quality': {
+      typeSpotlight = {
+        title: t('مؤشرات سلامة وجودة البيانات', 'Data Quality & Telemetry Audit Spotlight'),
+        subtitle: t('تصنيف القراءات، الاستثناءات المستبعدة، وتطابق البصمات الرقمية.', 'Valid vs excluded readings, day coverage, and cryptographic hash integrity.'),
+        items: [
+          { label: t('نسبة القراءات الصالحة', 'Valid readings rate'), value: dataQualityRate.toFixed(1), unit: '%', tone: dataQualityRate >= 95 ? 'accent' : 'warn' },
+          { label: t('قراءات مشبوهة', 'Suspect readings'), value: String(suspectReadings.length), unit: t('قراءة', 'readings'), tone: suspectReadings.length > 0 ? 'warn' : 'info' },
+          { label: t('قراءات مرفوضة', 'Rejected readings'), value: String(rejectedReadings.length), unit: t('قراءة', 'readings'), tone: rejectedReadings.length > 0 ? 'danger' : 'info' },
+          { label: t('تعارض البصمات (Hash)', 'Hash mismatches'), value: String(hashMismatches), unit: t('سجل', 'records'), tone: hashMismatches > 0 ? 'danger' : 'accent' },
+        ],
+      }
+      break
+    }
+    case 'attestation': {
+      typeSpotlight = {
+        title: t('ملخص التوثيق على سجل Hedera', 'Hedera Distributed Ledger Spotlight'),
+        subtitle: t('الدفعات المثبّتة، التغطية على السلسلة، ومعرّف الموضوع والشبكة.', 'Confirmed Hedera batches, on-chain reading coverage, and ledger provenance.'),
+        items: [
+          { label: t('دفعات مؤكدة على Hedera', 'Confirmed batches'), value: String(confirmedBatches.length), unit: t(`من ${attestationBatches.length}`, `of ${attestationBatches.length}`), tone: 'accent' },
+          { label: t('نسبة التغطية الموثقة', 'On-chain coverage'), value: verifiedDataPercent.toFixed(1), unit: '%', tone: 'info' },
+          { label: t('قراءات مرتبطة بـ Tx', 'Tx-linked readings'), value: String(attestedTxCount), unit: t('قراءة', 'readings'), tone: 'accent' },
+          { label: t('شبكة Hedera', 'Hedera network'), value: hederaNetwork.toUpperCase(), unit: report.project.hederaTopicId || '—', tone: 'info' },
+        ],
+      }
+      break
+    }
+    default: {
+      // comprehensive / custom: summarize dynamically from enabled KPI groups
+      const topItems: SpotlightItem[] = kpiGroups
+        .flatMap((g) => g.items)
+        .slice(0, 4)
+        .map((it, idx) => ({
+          label: it.label,
+          value: it.value.toLocaleString('en-US', { maximumFractionDigits: it.decimals ?? 2 }),
+          unit: it.unit,
+          tone: idx % 2 === 0 ? ('accent' as const) : ('info' as const),
+        }))
+      typeSpotlight = {
+        title: reportProfile.typeId === 'custom'
+          ? t(`ملخص مخصّص: ${reportProfile.typeLabel}`, `Custom Summary: ${reportProfile.typeLabel}`)
+          : t('الملخص التنفيذي الشامل', 'Comprehensive Executive Highlights'),
+        subtitle: t(
+          `يعرض أبرز ${topItems.length || 0} مؤشرات وفق اختياراتك (${reportProfile.sections.length} أقسام • ${kpiGroups.length} مجموعات مؤشرات).`,
+          `Highlights top ${topItems.length || 0} metrics matching your selection (${reportProfile.sections.length} sections • ${kpiGroups.length} KPI groups).`,
+        ),
+        items: topItems.length > 0
+          ? topItems
+          : [
+              { label: t('إجمالي القراءات', 'Total readings'), value: String(allReadings.length), unit: t('قراءة', 'readings'), tone: 'info' },
+              { label: t('نسبة الجودة', 'Quality rate'), value: dataQualityRate.toFixed(1), unit: '%', tone: 'accent' },
+            ],
+      }
+      break
+    }
+  }
+
   return {
     report,
+    reportProfile,
+    typeSpotlight,
+    readingsFilterMeta,
     project: report.project,
     organization: (report.project as any).organization || null,
     fundingAttribution,
@@ -725,27 +915,10 @@ export async function generateReportData(reportId: string, lang: Locale = 'ar') 
       emissionFactorsUsed,
       capacityKwp: report.project.capacityKwp,
     },
-    // Full 9-category KPI catalog — same categories/keys as the Calculations section,
-    // scoped to this report's project + period, so a report's environmental figures
-    // are never a narrower subset of what Calculations already shows for the same data.
     kpiGroups,
+    allKpiGroups,
     dailyData,
-    calculations: calcRuns.map((c) => ({
-      id: c.id,
-      type: c.runType,
-      status: c.status,
-      periodStart: c.periodStart,
-      periodEnd: c.periodEnd,
-      totalEnergyKwh: c.totalEnergyKwh,
-      totalCo2AvoidedKg: c.totalCo2AvoidedKg,
-      totalSavings: c.totalSavings,
-      performanceRatio: c.performanceRatio,
-      methodologyVersion: c.methodologyVersion,
-      claimGrade: c.claimGrade ?? null,
-      methodologyHash: c.methodologyHash ?? null,
-      stale: c.runType === 'water_savings' ? false : (staleById.get(c.id)?.stale ?? true),
-      staleReason: c.runType === 'water_savings' ? 'custom_not_guardian_backed' : (staleById.get(c.id)?.reason ?? 'legacy_unversioned'),
-    })),
+    calculations: mappedCalculations,
     bankSummary,
     impactSummary,
     methodology,

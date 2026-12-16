@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requirePermission, projectScopeFilter } from '@/lib/authorization'
+import {
+  normalizeReportType,
+  parseReportCustomConfig,
+  sanitizeReportCustomConfig,
+} from '@/lib/report-profiles'
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,11 +27,16 @@ export async function GET(request: NextRequest) {
     if (projectId) where.projectId = projectId
     if (status) where.status = status
 
-    const reports = await db.report.findMany({
+    const rows = await db.report.findMany({
       where,
       include: { project: { select: { name: true, nameAr: true, code: true } } },
       orderBy: { createdAt: 'desc' },
     })
+
+    const reports = rows.map((r) => ({
+      ...r,
+      customConfig: parseReportCustomConfig(r.reportType, r.data),
+    }))
 
     return NextResponse.json({ reports, total: reports.length })
   } catch (error) {
@@ -45,7 +55,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'بيانات التقرير غير صالحة' }, { status: 400 })
     }
 
-    const { projectId, title, reportType, periodStart, periodEnd, summary } = body
+    const { projectId, title, reportType, periodStart, periodEnd, summary, customConfig } = body
 
     if (
       typeof projectId !== 'string' ||
@@ -75,21 +85,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'لا يمكنك إنشاء تقرير لهذا المشروع' }, { status: 403 })
     }
 
+    const normalizedType = normalizeReportType(typeof reportType === 'string' ? reportType : 'comprehensive')
+    const sanitizedConfig = sanitizeReportCustomConfig(normalizedType, customConfig)
+
     const report = await db.report.create({
       data: {
         projectId,
         title: title.trim(),
-        reportType: reportType || 'comprehensive',
+        reportType: normalizedType,
         status: 'draft',
         periodStart: start,
         periodEnd: end,
         summary: typeof summary === 'string' && summary.trim() ? summary.trim() : null,
+        data: JSON.stringify(sanitizedConfig),
         version: 1,
       },
       include: { project: { select: { name: true, nameAr: true, code: true } } },
     })
 
-    return NextResponse.json(report, { status: 201 })
+    return NextResponse.json(
+      { ...report, customConfig: parseReportCustomConfig(report.reportType, report.data) },
+      { status: 201 },
+    )
   } catch (error) {
     console.error('Create report error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

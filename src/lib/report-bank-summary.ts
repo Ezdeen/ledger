@@ -321,9 +321,16 @@ const LEVEL_LABEL: Record<Locale, Record<ConfidenceLevel, string>> = {
   en: { high: 'High data confidence', medium: 'Medium data confidence', low: 'Low data confidence' },
 }
 
-export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string) => string, lang: Locale = 'ar'): string {
+export function renderBankSummaryHtml(
+  b: BankSummary,
+  fmtDate: (d: Date | string) => string,
+  lang: Locale = 'ar',
+  options?: { accentColor?: string; includeEquivalents?: boolean },
+): string {
   const t = (ar: string, en: string) => pick(lang, ar, en)
   const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  const accent = options?.accentColor || '#16a34a'
+  const showEquiv = options?.includeEquivalents ?? true
   const a = b.asset
   const fin = b.financing
 
@@ -359,7 +366,7 @@ export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string
 
   const im = b.impact
   const impactHtml = `
-    ${im.equivalents ? `<p>${lang === 'en' ? `Equivalent to planting about <b>${num(im.equivalents.trees)}</b> trees, or avoiding about <b>${num(im.equivalents.carKm)}</b> km of car driving.` : `يعادل زراعة نحو <b>${num(im.equivalents.trees)}</b> شجرة، أو تجنّب نحو <b>${num(im.equivalents.carKm)}</b> كم قيادة بسيارة.`}</p>` : ''}
+    ${showEquiv && im.equivalents ? `<p>${lang === 'en' ? `Equivalent to planting about <b>${num(im.equivalents.trees)}</b> trees, or avoiding about <b>${num(im.equivalents.carKm)}</b> km of car driving.` : `يعادل زراعة نحو <b>${num(im.equivalents.trees)}</b> شجرة، أو تجنّب نحو <b>${num(im.equivalents.carKm)}</b> كم قيادة بسيارة.`}</p>` : ''}
     <p class="bs-muted">${esc(im.howCalculated)}</p>
     ${im.gridFactor ? `<p class="bs-muted">${t('معامل الشبكة', 'Grid factor')}: ${im.gridFactor.kgCo2PerKwh} ${t('كغ', 'kg')} CO₂/kWh — ${esc(im.gridFactor.basis)} — ${t('المصدر', 'Source')}: ${esc(im.gridFactor.source)} (${esc(im.gridFactor.version)})</p>` : ''}
     ${im.reference ? `<p class="bs-muted">${t('المرجع', 'Reference')}: ${esc(im.reference.name)} — Guardian (${esc(im.reference.guardianPolicy)})</p>` : ''}`
@@ -368,15 +375,15 @@ export function renderBankSummaryHtml(b: BankSummary, fmtDate: (d: Date | string
 <div class="bs">
 <style>
   .bs { margin-bottom: 22px; }
-  .bs h2 { color:#16a34a; border-bottom:2px solid #16a34a; padding-bottom:6px; font-size:17px; margin:0 0 12px 0; }
+  .bs h2 { color:${accent}; border-bottom:2px solid ${accent}; padding-bottom:6px; font-size:17px; margin:0 0 12px 0; }
   .bs-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:12px; }
   .bs-box { border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; background:#fff; }
-  .bs-box h3 { margin:0 0 6px; font-size:11px; color:#0891b2; }
+  .bs-box h3 { margin:0 0 6px; font-size:11px; color:${accent}; }
   .bs-row { display:flex; justify-content:space-between; gap:8px; font-size:10.5px; padding:3px 0; border-bottom:1px dashed #e2e8f0; }
   .bs-row:last-child { border-bottom:0; } .bs-row span { color:#64748b; }
   .bs-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin:10px 0; }
   .bs-kpi { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:9px 6px; text-align:center; }
-  .bs-kl { font-size:10px; color:#64748b; } .bs-kv { font-size:19px; font-weight:700; color:#16a34a; } .bs-ku { font-size:9.5px; color:#64748b; }
+  .bs-kl { font-size:10px; color:#64748b; } .bs-kv { font-size:19px; font-weight:700; color:${accent}; } .bs-ku { font-size:9.5px; color:#64748b; }
   .bs-chip { display:inline-block; margin-top:4px; font-size:8.5px; padding:1px 7px; border-radius:10px; }
   .bs-measured { background:#dcfce7; color:#166534; } .bs-calculated { background:#cffafe; color:#155e75; }
   .bs-recorded { background:#e0e7ff; color:#3730a3; } .bs-estimate { background:#fef3c7; color:#92400e; }

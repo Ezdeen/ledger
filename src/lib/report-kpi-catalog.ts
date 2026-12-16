@@ -279,7 +279,11 @@ const esc = (s: unknown) =>
 export const fmtKpi = (it: KpiItem) =>
   it.value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: it.decimals ?? 2 })
 
-export function renderKpiCatalogHtml(groups: KpiGroup[], lang: Locale = 'ar'): string {
+export function renderKpiCatalogHtml(
+  groups: KpiGroup[],
+  lang: Locale = 'ar',
+  accentColor = '#16a34a',
+): string {
   const body = groups
     .map(
       (g) => `
@@ -299,11 +303,11 @@ export function renderKpiCatalogHtml(groups: KpiGroup[], lang: Locale = 'ar'): s
   return `
 <div class="kc">
 <style>
-  .kc h3 { margin:12px 0 6px; font-size:12px; color:#0891b2; }
+  .kc h3 { margin:12px 0 6px; font-size:12px; color:${accentColor}; }
   .kc-gnote { margin:0 0 6px; font-size:9.5px; color:#92400e; }
   .kc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:8px; }
   .kc-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 6px; text-align:center; }
-  .kc-l { font-size:9.5px; color:#64748b; } .kc-v { font-size:16px; font-weight:700; color:#16a34a; } .kc-u { font-size:9px; color:#64748b; }
+  .kc-l { font-size:9.5px; color:#64748b; } .kc-v { font-size:16px; font-weight:700; color:${accentColor}; } .kc-u { font-size:9px; color:#64748b; }
   .kc-n { font-size:8px; color:#94a3b8; margin-top:3px; line-height:1.4; }
   .kc-chip { display:inline-block; margin-top:3px; font-size:8px; padding:1px 6px; border-radius:10px; }
   .kc-measured { background:#dcfce7; color:#166534; } .kc-calculated { background:#cffafe; color:#155e75; }
